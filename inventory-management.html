@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WALK IN  – Inventory system</title>
+<style>
+:root{--bg:#f2f2f2;--surface:#fff;--ink:#111;--muted:#666;--line:#d7d7d7;--brand:#111;--accent:#777;--ok:#111;--bad:#555;--soft:#ececec;color-scheme:light}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 system-ui,sans-serif}
+h2,h3{margin:0;line-height:1.1}
+.wrap{max-width:1100px;margin:0 auto;padding:26px 20px 50px;display:grid;gap:18px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.stat b{display:block;font-size:28px;font-weight:800}
+.stat span{color:var(--muted);font-size:13px}
+.stat.warn b{color:#c62828}
+.cols{display:grid;grid-template-columns:1.3fr 1fr;gap:18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0}
+.card h3{font-size:18px;margin-bottom:12px}
+.muted{color:var(--muted)}
+/* chart */
+.legend{display:flex;gap:16px;font-size:13px;color:var(--muted);margin-bottom:10px}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.chart{display:flex;gap:6px;align-items:flex-end}
+.mc{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
+.mc.sel{color:var(--ink);font-weight:700}
+.pair{display:flex;gap:2px;align-items:flex-end;height:130px}
+.pair i{display:block;width:12px;border-radius:3px 3px 0 0;min-height:2px}
+.bi{background:var(--brand)}.bo{background:var(--accent)}
+/* category bars + lists */
+.bar{display:grid;grid-template-columns:minmax(110px,230px) 1fr 64px;gap:10px;align-items:center;margin:9px 0;font-size:14px}
+.bar i{display:block;height:14px;background:var(--brand);border-radius:4px;min-width:3px}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.list li:last-child{border:0}
+.tag{padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--soft)}
+.tag.ok{color:var(--ok)}.tag.low,.tag.out{color:#c62828}
+/* tables */
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:520px}
+th,td{text-align:right;padding:9px 12px;border-bottom:1px solid var(--line);font-size:14px;white-space:nowrap}
+th:first-child,td:first-child,.l{text-align:left}
+th{color:var(--muted);font-weight:600;background:var(--soft)}
+tfoot td{font-weight:700;border-top:2px solid var(--line);border-bottom:0;background:var(--soft)}
+tr.sel td{background:var(--soft)}
+tr[data-m]{cursor:pointer}
+.top{background:var(--surface);border-bottom:1px solid var(--line)}
+.topin{max-width:1100px;margin:0 auto;padding:10px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.logo{font-size:20px;color:var(--brand)}
+.topin nav{display:flex;gap:4px}
+.tab,.btn{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 14px;font-weight:500;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.tab{border-color:transparent;background:none;color:var(--muted)}
+.tab:hover,.btn:hover,.storebtn:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 4px 10px rgba(0,0,0,.14)}
+.tab[aria-current="true"]{background:var(--soft);color:var(--ink)}
+.btn.pri{background:var(--brand);color:#fff;border-color:var(--brand)}
+.hr{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.view{display:grid;gap:18px}
+.hidden{display:none!important}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.pw{max-width:1000px;margin:0 auto;padding:0 20px}
+.landing{min-height:100vh;display:grid;place-items:center}
+.landing .hero{text-align:center}
+.landing .hero h1{max-width:none}
+.landing .hero .hr{justify-content:center}
+.nav{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
+.hero{padding:48px 0 32px}.hero h1{font-size:clamp(32px,6vw,56px);max-width:16ch;font-weight:800;line-height:1.05}
+.hero p{font-size:18px;color:var(--muted);max-width:48ch;margin:16px 0 24px}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding-bottom:50px}
+.auth{max-width:380px;margin:40px auto}
+.auth label,.uform label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
+input{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;width:100%}
+.uform{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
+.uform select{width:100%}
+.inl{display:flex;gap:8px;align-items:center}.inl input{width:auto}
+.qi{width:70px}
+.err{color:var(--bad);font-size:13px;min-height:18px;margin:4px 0}
+.sp{flex:1}
+#runtimeError{position:fixed;top:12px;left:12px;right:12px;z-index:1000;padding:12px 16px;border:1px solid #c62828;border-radius:8px;background:#fff1f1;color:#c62828;box-shadow:0 6px 20px rgba(0,0,0,.15)}
+.btn.sm{padding:4px 10px;font-size:13px}
+.btn[data-delitem],.btn[data-del]{color:#c62828;border-color:#c62828}
+.btn[data-delitem]:hover,.btn[data-del]:hover{background:#c62828;color:#fff;border-color:#c62828}
+#logout{color:#c62828;border-color:#c62828}
+#logout:hover{background:#c62828;color:#fff;border-color:#c62828}
+@media(max-width:600px){.roles{grid-template-columns:1fr}}
+.seg{display:flex;gap:4px;background:var(--soft);padding:3px;border-radius:10px}
+.seg .tab[aria-current="true"]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.dayt table{min-width:1500px}
+.dayt th,.dayt td{padding:6px 4px}
+.dayt th:first-child,.dayt td:first-child{position:sticky;left:0;z-index:1;background:var(--surface);padding-left:12px;min-width:170px}
+.dayt th:first-child{background:var(--soft)}.dayt tfoot td:first-child{background:var(--soft)}
+.ci{width:44px;padding:4px;text-align:right;appearance:textfield;-moz-appearance:textfield}
+.ci::-webkit-inner-spin-button{display:none}
+.ci:disabled{background:transparent;border-color:transparent;color:var(--ink);opacity:.85}
+.tdy{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.na{background:var(--soft);opacity:.5}
+.num.low,.num.out{color:#c62828;font-weight:700}
+.link{display:inline-block;background:none;border:0;color:var(--brand);cursor:pointer;padding:0;text-decoration:underline;font:inherit;transition:transform .18s ease}
+.link:hover{transform:scale(1.05)}
+.storebtn{font:inherit;color:inherit;text-align:left;cursor:pointer;display:block;width:100%}
+.storebtn:hover{border-color:var(--brand)}
+.storebtn h3{font-size:26px;margin-bottom:6px}
+select{transition:transform .18s ease,border-color .18s ease}
+select:hover{transform:scale(1.02);border-color:var(--brand)}
+tr[data-m] td{transition:background-color .18s ease}
+tr[data-m]:hover td{background:var(--soft)}
+@media(prefers-reduced-motion:reduce){.tab,.btn,.link,select,tr[data-m] td{transition:none}.tab:hover,.btn:hover,.storebtn:hover,.link:hover,select:hover{transform:none}}
+#front{position:relative;min-height:100vh;overflow:hidden;background:radial-gradient(ellipse at 50% 20%,#fff 0%,#f2f2f2 72%)}
+#front::before,#front::after{content:"";position:absolute;border:1px solid rgba(17,17,17,.06);border-radius:50%;pointer-events:none}
+#front::before{width:420px;height:420px;top:-230px;right:-100px}
+#front::after{width:320px;height:320px;bottom:-190px;left:-90px}
+.landing{position:relative;z-index:1;max-width:none}
+.landing::before{content:"CHEF LEE";position:absolute;z-index:-1;top:50%;left:50%;transform:translate(-50%,-50%);color:#111;font-size:clamp(96px,28vw,440px);font-weight:900;letter-spacing:.04em;white-space:nowrap;opacity:.035;pointer-events:none;animation:chefLeeFade 4.5s ease-in-out infinite}
+.landing .hero{width:min(100%,560px);padding:64px 44px;text-align:center;background:rgba(255,255,255,.84);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:24px;box-shadow:0 24px 70px rgba(17,17,17,.1)}
+@keyframes chefLeeFade{0%,100%{opacity:.025}50%{opacity:.09}}
+@media(prefers-reduced-motion:reduce){.landing::before{animation:none;opacity:.05}}
+.landing .eyebrow{display:inline-block;margin-bottom:16px;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.14em}
+.landing .hero h1{max-width:none;font-size:clamp(36px,7vw,58px);letter-spacing:-.045em}
+.landing .logo-accent{color:#e53935}
+.landing .hero p{margin:16px auto 28px;color:var(--muted);font-size:16px}
+.landing .hero .btn{min-width:180px;padding:12px 24px;font-weight:700}
+.auth{padding:26px;border-radius:16px;box-shadow:0 18px 50px rgba(17,17,17,.1)}
+.auth h2{font-size:26px;letter-spacing:-.03em}
+.setup-card{max-width:440px}
+.setup-card p{margin:12px 0}
+.restricted-card p{margin:14px 0 0}
+.reset-dialog{width:min(440px,calc(100% - 32px));padding:24px;border:1px solid var(--line);border-radius:16px;color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.reset-dialog::backdrop{background:rgba(0,0,0,.45);backdrop-filter:blur(2px)}
+.reset-dialog h3{margin-bottom:12px}
+.reset-dialog p{margin:0 0 14px}
+.reset-dialog label{display:block;margin:12px 0 4px;font-size:13px;font-weight:600}
+.reset-dialog input{margin-bottom:4px}
+.reset-dialog .hr{justify-content:flex-end;margin-top:14px}
+.print-dialog{width:min(440px,calc(100% - 32px));padding:24px;border:1px solid var(--line);border-radius:16px;color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.print-dialog::backdrop{background:rgba(0,0,0,.45);backdrop-filter:blur(2px)}
+.print-dialog h3{margin-bottom:8px}
+.print-dialog p{margin:0 0 16px}
+.print-dialog .hr{justify-content:center}
+.password-field{display:flex;gap:8px;align-items:center}
+.password-field input{flex:1;min-width:0}
+.password-toggle{flex:0 0 auto}
+.reset-dialog .password-field input{margin-bottom:0}
+.dayt td.cat{position:static;background:var(--soft);font-weight:700;padding:6px 12px;min-width:0;text-align:left;letter-spacing:.03em}
+.dayt td.cat span{position:sticky;left:12px}
+td.cat{background:var(--soft);font-weight:700;text-align:left;letter-spacing:.03em}
+.rm{max-height:560px;overflow:auto}
+.rm thead th{position:sticky;top:0;z-index:1}
+@media(max-width:760px){.cols{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.landing .hero{padding:48px 24px;border-radius:18px}}
+#app .top{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.94);box-shadow:0 3px 16px rgba(17,17,17,.06);backdrop-filter:blur(12px)}
+#app .topin{max-width:1280px;padding:12px 28px}
+#app .topin .logo{font-size:18px;font-weight:800;letter-spacing:-.03em}
+#app .wrap{max-width:1280px;padding:30px 28px 56px;gap:22px}
+#app #head{align-items:center;padding:20px 24px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px rgba(17,17,17,.05)}
+#app #vt{font-size:28px;letter-spacing:-.04em}
+#app #asof{display:block;margin-top:8px;font-size:13px}
+#stats .stat{min-height:112px;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:20px;border-radius:14px;border-top:3px solid #333;box-shadow:0 6px 18px rgba(17,17,17,.04)}
+#stats .stat b{font-size:30px;letter-spacing:-.04em}
+#stats .stat span{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+#stats .stat.warn{border-top-color:#c62828;background:#fffafa}
+#dash .card{padding:22px;border-radius:16px;box-shadow:0 8px 24px rgba(17,17,17,.045)}
+#dash .card h3{margin-bottom:16px;font-size:17px;letter-spacing:-.02em}
+#dash .cols{grid-template-columns:minmax(0,1.35fr) minmax(300px,.85fr);align-items:stretch}
+#chart .legend{gap:20px;margin-bottom:16px}
+#chart .legend span{display:inline-flex;align-items:center}
+#chart .pair{height:150px;gap:4px}
+#chart .pair i{width:12px;border-radius:4px 4px 0 0}
+#chart .mc{font-size:11px}
+#lowl.list li{min-height:44px;align-items:center;padding:9px 2px}
+#lowl .tag,#rmtab .tag{border:1px solid var(--line);background:#f5f5f5}
+#lowl .tag.low,#lowl .tag.out,#rmtab .tag.low,#rmtab .tag.out{color:#c62828;border-color:#f0caca;background:#fff1f1}
+#rmtab th{padding:11px 12px;background:#e8e8e8;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+#rmtab td{padding:10px 12px}
+#rmtab tbody tr:hover td:not(.cat){background:#f7f7f7}
+#rmtab tfoot td{padding-top:12px;padding-bottom:12px}
+#cats .bar{margin:14px 0;grid-template-columns:minmax(120px,230px) 1fr 64px}
+#cats .bar i{height:10px;border-radius:999px}
+#cats .bar b{font-size:13px}
+#app .top{background:#111!important;border-bottom-color:#111!important;box-shadow:0 4px 18px rgba(0,0,0,.2)}
+#app .top .logo,#app .top #who{color:#fff!important}
+#app .top nav .tab{color:#ccc}
+#app .top nav .tab:hover{background:#303030;color:#fff}
+#app .top nav .tab[aria-current="true"]{background:#fff;color:#111}
+#app .top .seg{background:#333}
+#app .top .seg .tab{color:#ddd}
+#app .top .seg .tab[aria-current="true"]{background:#fff;color:#111;box-shadow:none}
+#app .top #logout{color:#ff7373;border-color:#ff7373;background:transparent}
+#app .top #logout:hover{color:#fff;background:#c62828;border-color:#c62828}
+#app #head{background:#111;border-color:#111;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+#app #head .muted{color:#c8c8c8}
+#app #head select{background:#292929;border-color:#555;color:#fff}
+#app #head .btn{background:#292929;border-color:#555;color:#fff}
+#app #head .btn.pri{background:#fff;border-color:#fff;color:#111}
+#rmtab th{background:#111;color:#fff}
+@media(max-width:760px){#app .topin{padding:12px 18px}#app .wrap{padding:22px 18px 42px}#app #head{align-items:flex-start;padding:18px}#app .cols{grid-template-columns:1fr}}
+@media(max-width:520px){#stats{gap:10px}#stats .stat{min-height:96px;padding:14px}#stats .stat b{font-size:25px}#app #head .hr{width:100%}#app #head .hr>*{flex:1}#app #vt{font-size:24px}}
+@media print{
+  @page{margin:0}
+  body{background:#fff!important;color:#000!important;font-size:10pt}
+  #front,#authv,.top,#pick,#stocks,#settings,.btn,#head,#rfilter,#rms,#remainingCard .head label,#dash>.stats,#dash>.cols,#dash>.card:not(#remainingCard),#printStoreDialog{display:none!important}
+  #app{display:block!important}
+  #app .wrap{max-width:none!important;margin:0!important;padding:10mm!important;gap:0!important}
+  #dash{display:block!important}
+  #remainingCard{display:block!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important}
+  #remainingCard>.head{margin:0 0 10px!important;align-items:flex-start!important}
+  #rmt{font-size:18pt!important;color:#000!important}
+  .rm{max-height:none!important;overflow:visible!important}
+  #rmtab{width:100%!important;min-width:0!important;border-collapse:collapse!important}
+  #rmtab th,#rmtab td{padding:6px 8px!important;border:1px solid #666!important;font-size:9pt!important;white-space:normal!important}
+  #rmtab th{background:#e5e5e5!important;color:#000!important;text-align:center!important;text-transform:none!important;letter-spacing:0!important}
+  #rmtab th:first-child,#rmtab td:first-child{text-align:left!important}
+  #rmtab td.cat{background:#d9d9d9!important;color:#000!important;font-weight:700!important}
+  #rmtab tfoot td{background:#ededed!important;font-weight:700!important}
+  #rmtab .tag{padding:0!important;border:0!important;border-radius:0!important;background:none!important}
+  #rmtab .tag.low,#rmtab .tag.out{color:#c62828!important}
+  #rmtab thead{display:table-header-group}
+  #rmtab tfoot{display:table-row-group}
+  #rmtab tr{break-inside:avoid}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div id="runtimeError" class="hidden" role="alert"></div>
+<section id="front"><div class="pw landing">
+  <div class="hero"><span class="eyebrow">WALK IN INVENTORY SYSTEM</span><h1>CHEF LEE &amp; <span class="logo-accent">LKG</span> MART</h1>
+    <p>Simple inventory management for our Store.</p>
+    <div class="hr"><button class="btn pri" data-show="authv">Log in</button></div></div>
+</div></section>
+
+<section id="authv" class="hidden"><div class="pw">
+  <div class="nav"><b class="logo">WALK IN</b><button class="btn" data-show="front">Back</button></div>
+  <div class="card auth"><h2 id="ltitle">Admin log in</h2>
+    <div class="seg" style="margin-top:12px"><button class="tab" data-role="admin" aria-current="true">Admin</button><button class="tab" data-role="cashier" aria-current="false">Cashier</button></div>
+    <label for="lu">Username</label><input id="lu" autocomplete="username">
+    <label for="lp">Password</label><div class="password-field"><input id="lp" type="password" autocomplete="current-password"><button class="btn sm password-toggle" type="button" data-password-toggle="lp" aria-controls="lp" aria-label="Show password" aria-pressed="false">Show</button></div>
+    <div class="err" id="lerr" role="alert"></div>
+    <button class="btn pri" id="lgo" style="width:100%">Log in</button>
+    <button class="btn" id="createAdminLink" type="button" style="width:100%;margin-top:8px">Create account</button>
+    <p class="muted" id="lhint" style="font-size:13px">Use the login details provided by the administrator.</p>
+  </div>
+</div></section>
+
+<section id="setup" class="hidden"><div class="pw">
+  <div class="nav"><b class="logo">WALK IN INVENTORY SYSTEM</b></div>
+  <div class="card auth setup-card"><h2>Create account</h2>
+    <p class="muted">Create a new account. Choose Admin or Cashier.</p>
+    <form id="setupForm">
+      <label for="setupName">Full name</label><input id="setupName" autocomplete="name" required>
+      <label for="setupUser">Username</label><input id="setupUser" autocomplete="username" required>
+      <label for="setupPass">Password (at least 8 characters)</label><div class="password-field"><input id="setupPass" type="password" minlength="8" autocomplete="new-password" required><button class="btn sm password-toggle" type="button" data-password-toggle="setupPass" aria-controls="setupPass" aria-label="Show password" aria-pressed="false">Show</button></div>
+      <label for="setupConfirm">Confirm password</label><div class="password-field"><input id="setupConfirm" type="password" minlength="8" autocomplete="new-password" required><button class="btn sm password-toggle" type="button" data-password-toggle="setupConfirm" aria-controls="setupConfirm" aria-label="Show password" aria-pressed="false">Show</button></div>
+      <label for="setupRole">Role</label><select id="setupRole" style="width:100%"><option value="admin">Admin</option><option value="cashier">Cashier</option></select>
+      <div class="err" id="setupErr" role="alert"></div>
+      <button class="btn pri" type="submit" style="width:100%">Create account</button>
+      <button class="btn" type="button" data-show="authv" style="width:100%;margin-top:8px">Back to log in</button>
+    </form>
+  </div>
+</div></section>
+
+<section id="restricted" class="hidden"><div class="pw">
+  <div class="nav"><b class="logo">WALK IN INVENTORY SYSTEM</b><button class="btn sm" id="restrictedLogout">Log out</button></div>
+  <div class="card auth restricted-card"><h2>Login successful</h2><p id="restrictedName" class="muted"></p><p class="muted">Your account is for login only and does not have access to the inventory system. Contact the administrator if you need help.</p></div>
+</div></section>
+
+<div id="app" class="hidden">
+<header class="top"><div class="topin"><b class="logo">WALK IN INVENTORY SYSTEM</b>
+  <nav id="tabs"></nav><div class="seg hidden" id="storeseg"></div><span class="sp"></span><span class="muted" id="who"></span><button class="btn sm" id="logout">Log out</button></div></header>
+<dialog id="printStoreDialog" class="print-dialog">
+  <h3>Choose a store to print</h3><p class="muted">Select which store's remaining stocks to print.</p>
+  <div class="hr" id="printStoreChoices"></div>
+</dialog>
+<main class="wrap">
+  <div class="head" id="head">
+    <div><h2 id="vt">Dashboard</h2><span class="muted" id="asof"></span></div>
+    <div class="hr"><label class="muted">Year <select id="dyear"></select></label><label class="muted">Period <select id="period"></select></label>
+      <button class="btn" type="button" id="printStocks">Print</button><button class="btn pri" data-v="stocks" id="cta">Go to Stocks</button></div>
+  </div>
+  <section class="view" id="dash">
+    <div class="stats" id="stats"></div>
+    <div class="cols">
+      <div class="card"><h3>Stock in vs stock out by month</h3><div id="chart"></div></div>
+      <div class="card"><h3>Needs restocking</h3><ul class="list" id="lowl"></ul><button class="btn" data-v="stocks" style="margin-top:12px">View in Stocks</button></div>
+    </div>
+    <div class="card" id="remainingCard"><div class="head" style="margin-bottom:12px"><div><h3 id="rmt" style="margin-bottom:4px">Remaining stocks</h3><span class="muted" id="rms"></span></div>
+      <label class="muted inl">Show <select id="rfilter"><option value="">All items</option><option value="has">Items with stock</option><option value="low">Low or out of stock</option></select></label></div>
+      <div class="tbl rm"><table id="rmtab"></table></div></div>
+    <div class="card"><h3>Stock by category</h3><div id="cats"></div></div>
+  </section>
+  <section class="view hidden" id="pick">
+    <div class="head"><div><h2>Choose a store</h2><span class="muted">Each store has its own stocks. Pick the one you are working on.</span></div></div>
+    <div class="roles" id="storeChoices"></div>
+  </section>
+  <section class="view hidden" id="deliveries">
+    <div class="head"><div><h2>Deliveries</h2><span class="muted">Record received items. Quantities are added to today's stock-in.</span></div></div>
+    <div class="card"><h3>Record delivery</h3>
+      <form id="deliveryForm" class="uform">
+        <div><label for="deliveryStore">Store</label><select id="deliveryStore" required></select></div>
+        <div><label for="deliveryDate">Delivery date</label><input id="deliveryDate" type="date" readonly required></div>
+        <div><label for="deliveryItem">Delivered item</label><select id="deliveryItem" required></select></div>
+        <div><label for="deliveryQty">Quantity</label><input id="deliveryQty" type="number" min="1" step="1" required></div>
+        <button class="btn pri" type="submit">Add delivery</button>
+      </form>
+      <div class="err" id="deliveryErr" role="alert"></div>
+      <p class="muted" id="deliveryStatus" role="status" aria-live="polite"></p>
+    </div>
+    <div class="card"><h3>Delivery history</h3><div class="tbl"><table id="deliveryTable"></table></div></div>
+    <dialog id="editDeliveryDialog" class="reset-dialog">
+      <form id="editDeliveryForm">
+        <h3>Edit delivery</h3>
+        <p class="muted" id="editDeliveryDate"></p>
+        <label for="editDeliveryItem">Delivered item</label><select id="editDeliveryItem" required></select>
+        <label for="editDeliveryQty">Quantity</label><input id="editDeliveryQty" type="number" min="1" step="1" required>
+        <input id="editDeliveryId" type="hidden"><input id="editDeliveryStore" type="hidden">
+        <div class="err" id="editDeliveryErr" role="alert"></div>
+        <div class="hr"><button class="btn" type="button" id="editDeliveryCancel">Cancel</button><button class="btn pri" type="submit">Save changes</button></div>
+      </form>
+    </dialog>
+  </section>
+  <section class="view hidden" id="stocks">
+    <div class="head">
+      <div><h2 id="stt">Stocks</h2><span class="muted" id="ssub"></span></div>
+      <div class="hr"><label class="muted inl">Year <select id="syear"></select></label><label class="muted inl">Month <select id="smonth"></select></label>
+        <div class="seg"><button class="tab" data-mode="out" aria-current="true">Stock out (sold)</button><button class="tab" data-mode="in" aria-current="false">Stock in (received)</button></div>
+        <button class="btn hidden" data-v="dash" id="back">Back to dashboard</button>
+        <button class="btn hidden" data-v="pick" id="switch">Switch store</button></div>
+    </div>
+    <div class="hr"><input id="sq" placeholder="Search item" aria-label="Search item" style="max-width:260px"><select id="scat" aria-label="Category"></select></div>
+    <div class="err" id="serr" role="alert"></div>
+    <div class="card"><div class="tbl dayt"><table id="stab"></table></div></div>
+    <div class="card hidden" id="addcard"><h3>Add item</h3><div class="uform">
+      <div><label for="an">Item name</label><input id="an"></div>
+      <div><label for="as">SKU</label><input id="as"></div>
+      <div><label for="au">Unit</label><input id="au" value="pc"></div>
+      <div><label for="ac">Category</label><input id="ac" list="cl"><datalist id="cl"></datalist></div>
+      <div><label for="ap">Price (₱, optional)</label><input id="ap" type="number" min="0" step="0.01"></div>
+      <div><label for="am">Alert level</label><input id="am" type="number" min="0" value="10"></div>
+      <div><label for="ao">Opening stock</label><input id="ao" type="number" min="0" value="0"></div>
+      <div><label for="ab">Pieces per box</label><input id="ab" type="number" min="1" value="1"></div>
+      <button class="btn pri" id="aadd">Add item</button></div>
+      <div class="err" id="aerr" role="alert"></div></div>
+  </section>
+  <section class="view hidden" id="settings">
+    <div class="head"><div><h2>Settings</h2><span class="muted">Manage account access and saved inventory data.</span></div></div>
+    <div id="settingsAdminTools">
+      <div class="card"><h3>Data backup and restore</h3><p class="muted">Data is stored in this browser on this computer. Save a copy or restore a previous backup; restoring replaces current accounts and inventory.</p>
+        <div class="hr"><button class="btn" type="button" id="backupData">Backup data</button><button class="btn" type="button" id="restoreBackup">Restore backup</button><input type="file" id="restoreFile" accept=".json,application/json" class="hidden"></div>
+        <p id="backupStatus" class="muted" role="status" aria-live="polite"></p>
+      </div>
+      <div class="head"><div><h3>Account registration</h3><span class="muted">Add admin or cashier accounts.</span></div></div>
+      <div class="card"><h3>Add account</h3><div class="uform">
+      <div><label for="un">Full name</label><input id="un"></div>
+      <div><label for="uu">Username</label><input id="uu" autocomplete="off"></div>
+      <div><label for="up">Password</label><div class="password-field"><input id="up" type="password" autocomplete="new-password"><button class="btn sm password-toggle" type="button" data-password-toggle="up" aria-controls="up" aria-label="Show password" aria-pressed="false">Show</button></div></div>
+      <div><label for="ur">Role</label><select id="ur"><option value="cashier">Cashier</option><option value="admin">Admin</option></select></div>
+      <button class="btn pri" id="uadd">Create account</button></div>
+      <div class="err" id="uerr" role="alert"></div></div>
+      <div class="card"><h3>Accounts</h3><div class="tbl"><table id="utab"></table></div><p id="userStatus" class="muted" role="status" aria-live="polite"></p></div>
+    <dialog id="resetDialog" class="reset-dialog">
+      <form id="resetForm">
+        <h3>Reset account password</h3>
+        <p class="muted">Set a new password for <b id="resetTarget"></b>. The old password cannot be viewed.</p>
+        <label for="resetPass">New password</label><div class="password-field"><input id="resetPass" type="password" minlength="6" autocomplete="new-password" required><button class="btn sm password-toggle" type="button" data-password-toggle="resetPass" aria-controls="resetPass" aria-label="Show password" aria-pressed="false">Show</button></div>
+        <label for="resetConfirm">Confirm new password</label><div class="password-field"><input id="resetConfirm" type="password" minlength="6" autocomplete="new-password" required><button class="btn sm password-toggle" type="button" data-password-toggle="resetConfirm" aria-controls="resetConfirm" aria-label="Show password" aria-pressed="false">Show</button></div>
+        <div class="err" id="resetErr" role="alert"></div>
+        <div class="hr"><button class="btn" type="button" id="resetCancel">Cancel</button><button class="btn pri" type="submit">Save password</button></div>
+      </form>
+    </dialog>
+    </div>
+    <div class="card"><h3>Session</h3><button class="btn" type="button" id="settingsLogout">Log out</button></div>
+  </section>
+</main>
+</div>
+
+<script type="text/plain" id="rawitems1">
+# KIMCHI
+Nongbuga Kimchi 10kg|1|49
+Woorijip Kimchi 10kg|1|3
+Woorijip Kimchi 1kg|1|0
+Kimchi Pogi 500g|1|0
+# BANCHAN (SIDE DISHES)
+Marinated Garlic Stem 4kg|1|3
+Marinated Perilla Leaf|1|3
+Perilla 4kg|1|0
+Korean Lettuce 4kg|1|3
+Braised Bean 4kg|1|7
+Honey Peanut 4kg|1|0
+Braised Cucumber|1|0
+Preserved Chili|1|4
+Soy Sauce Chili 4kg|1|0
+Okbochae 4kg|1|2
+Boiled Lotus Root 4kg|1|2
+Green Laver Salad 4kg|1|5
+Dried Radish Salad|1|0
+Salted Seaweed Stem|1|1
+Chili Kimchi 4kg|1|11
+Squid Kimchi Bagoong|1|0
+(NB) kimchi Jar 900g|1|17
+(NB) Silbi kimchi Jar 900g|12|15
+Seasoned Dried Squid|12|0
+# KIMBAP / PICKLED ITEMS
+Burdock & Radish 250g|20|0
+Whole Pickled Yellow Radish 550g|15|30
+Vita Pickled Radish Kimbap 1kg|10|28
+Vita Pickled Radish slice 1kg|10|29
+Mini Pickled Radish 120g|80|2
+Kimbap Radish 400g (2027)|18|36
+Kimbap Radish 400g (2026)|18|16
+Diced Radish 500g|1|0
+Damuji for Kimbap Radish 2.6kg|4|2
+Damuji for Kimbap Radish 2.8kg|4|1
+Damuji for Halfmoon 2.6kg|4|0
+Marinated Garlic 4kg|1|0
+Damuji for Halfmoon 2.8kg|4|2
+# PASTE
+Misu Paste|1|26
+Gochujang 17kg|1|0
+Doenjjang 200g|30|0
+Ssamjang 14kg|1|0
+Gochujang 14kg|1|1
+Ssamjang Gold 14kg|1|1
+Choonjang 200g|30|0
+# OTHERS
+Udon Noodles|1|0
+Dumpling Skin|1|15
+Kimgaru "Furikaki" (Seaweed) 400g|1|0
+Fried Soy Bean Curd 60g|1|0
+Mozzarella|4|0
+# BREAD
+Hotteok Bread 513g|1|3
+Mochi Bread 150g|1|25
+Sweetcorn Bread 100g|1|13
+Cheese Mini Bread 98g|1|18
+</script>
+<script type="text/plain" id="rawitems2">
+# SAUSAGE
+(SJD)Vienna 1kg|10|0
+(DR) Vienna Sausage 170g|30|0
+(MUC) Jubu-9dan Vienna 500g|15|0
+(MUC) Jubu-9dan Vienna 180g|20|0
+# MANDU
+King Mandu 420g|16|0
+Veggie Mandu 300g|20|0
+Goon Mandu 2.7kg|3|26
+Handmade Mandu 384g|16|0
+Pan Fried Mandu 2.8kg|3|0
+Pan Fried Mandu 250g|16|0
+(HTF)Gohyang Fried Japchae Dumpling 600g|12|0
+(HTF)Gohyang Kimchi Dumpling 450g 12/-|12|0
+(HTF)Gohyang Dumpling 300g|16|0
+(HTF)Gohyang Dumpling Gung 280g|24|0
+(HTF)Gohyang Mul/Boiled Dumpling 285g|16|0
+(HTF)Gohyang Vegetable Dumpling 567g|10|0
+(HTF)Gohyang Japchae Dumpling (export) 450g|12|0
+(HT)Gohyang SokAlchan Thin Gogi Mandu 360g|16|0
+(HT)Gohyang SokAlchan Thin Kimchi Mandu 360g|16|0
+(HTF)Thin Dough Pork Dumpling 360g|16|0
+(HTF)Thin Dough Kimchi Dumpling 360g|16|0
+(HTF)Thin Dough Wang Gyoza Dumpling 370g|16|0
+(HTF)Dumpling Skin 260g 24/-|24|0
+Boiled/Mul Mandu 2.7kg|3|0
+Pork Rib Mandu 1kg|10|10
+(CJ) Gourmet Hotdog 400g|12|0
+# CRAB
+(SJD)Frozen Crabmeat 1kg|10|80
+(SJD)Frozen Crabmeat 500g|10|20
+(SJ)Frozen Crabmeat 300g|20|20
+(SJD)Frozen Crabmeat 150g/30|30|90
+Crabstick 216g|30|60
+Crabstick 150g|30|0
+# RICE CAKE / FISH CAKE / BIBIGO
+Hot Issue Rice Cake for Soup 500g|20|0
+(YEL)Rice Cake for Fried 1kg (Whole)|10|0
+(WHT)Rice Cake for Soup 1kg (Slice)|10|40
+(FF) Glutinous Rice Cake 150g|40|0
+(IKF)Wheat Cake For Tteokbokki 1kg|10|80
+(IKF)Wheat Cake Tteokbokki (Export) 500g 20/-|20|20
+(IKF)Rice Cake Tteokbokki (Export) 1kg|10|50
+(IKF)Rice Cake for Tteokbokki (P) 500g 20/-|20|0
+(IKF)Rice Cake For Soup Slice 1kg|10|20
+Wet Rice Tok 600g (Cheese Mozzarella)|10|0
+TTUK KUK Rice cake 1KG/10|10|20
+TTUK KUK Rice cake slice 400KG/15|15|0
+Tteok bokki Mil Tteok (Wheat) 1kg|10|0
+Cheese Rice Cake Tok 1kg|10|0
+Cheese Dog 1kg (Cheese Stick)|10|0
+(SJD)Various/Mixed Fish Cake 294g|10|0
+Mama's Fish Cake Sliced 1kg|10|0
+(SJD)Fish Cake Hot Pot 350g|10|0
+(JK)Premium Busan Fishcake 1kg|10|10
+(JK) Premium Busan Fish Cake 200g|25|0
+(SJD)Busan Fishcake 500g|15|0
+(SJD)Madangnori Fish Cake 200g 30/-|30|60
+(SJD)Madangnori Fish Cake 500g 15/-|15|15
+(SJD)MaDangNori 1kg|10|20
+YEL- Fish Cake - Square 1kg|10|0
+Blue- Fish Cake - Square 400g|20|0
+(DL) Gimbap Fish Cake 150g|20|0
+(CJ) Bibigo Deundeun Hanseom Mandu 384g 8/2|16|0
+(CJ) Bibigo Wang GyoJa (Wrapling Dumpling) 490g 8/2|16|0
+(CJ)Bibigo Wang Gyoza Dumpling 455g 2/8|16|0
+(CJ)Bibigo Vegetables & Kimchi Dumplings 420g 2/8|16|0
+(CJ) Bibigo SaeWoo Wang GyoJa (Shrimp Wapling Dumpling) 315g|16|0
+(CJ) Bibigo Mul Mandu (Boiled) Mini 370g 12/2|24|0
+(CJ) Bibigo Jjin Mandu (Steamed) 168g|24|0
+(CJ) Bibigo CheonYang GoChu Jjin Mandu (Steamed Spicy) 168g|24|0
+(CJ) Bibigo Saeng YaChae Mul Mandu Vege&Boiled 278g 8/2|16|0
+(CJ) Bibigo SuJae JinHan Kimchi Mandu (Handmade Kimchi) 200g|24|0
+(CJ) Bibigo SuJae JinHan Gogi Mandu (Handmade Meat) 400g 8/2|16|0
+(CJ) Bibigo YukJeup BurGoGi Jjin Mandu 168g|24|0
+# DESSERT
+PowerCap Ice Cream Soda 130ml|24|48
+PowerCap Watermelon 130ml|24|48
+PowerCap Banana 130ml|24|96
+PowerCap Grape|24|48
+PowerCap Choco|24|48
+PowerCap Red Peach 120ml|35|140
+Together Ice Cream Cup Milk&Chocolate 710ml|6|0
+Together Ice Cream Cup Milk&Strawberry 710ml|6|0
+Together Ice Cream Cup Vanilla 900ml|6|0
+Together Ice Cream Cup Praline 710ml|6|0
+Together Ice Cream Cup Vanilla Mini 270ml|8|0
+(BG) Cookies&Cream Ice Cream Bar 70ml|40|0
+(BG) Cookies&Cream Ice Cream Bar(Tiramisu) 70ml|40|0
+(BG) Cookies&Cream Ice Cream Bar (Matcha) 70ml|40|40
+(BG) Cafe AU Lait Coffee Ice Bar 80ml|40|0
+(BG)Melona Strawberry Multi 70ml|64|128
+(BG)Melona Melon Multi 70ml|64|320
+(BG) Melona Ice Cream Bar Coconut 70ml|64|192
+(BG) Melona Ice Cream Bar Coffee 70ml|64|64
+(BG) Melona Ice Cream Bar Mango 70ml|64|128
+(BG) Melona Ice Cream Bar Banana 70ml|64|128
+(BG) Melona Ice Cream Bar Purple Yam 70ml|64|0
+(BG) Melona Ice Cream Bar Pistachio 70ml|64|64
+(BG) Melona Cup Strawberry 110ml|24|24
+(BG) Melona Cup Melon 110ml|24|48
+(BG) Melona Tub Strawberry 710ml|6|12
+(BG) Melona Tub Melon 710ml|6|24
+(BG)Samanco Choco Multi 150ml|24|72
+(BG)Samanco Choco Crunchy Multi 150ml|30|36
+(BG)Samanco Strawberry Multi 150ml|24|24
+(BG)Samanco Green Tea Multi 150ml|24|0
+(BG)Samanco Mixberry Multi 150ml|24|24
+(BG)Samanco Red Bean Multi 150ml|24|0
+(BG)Samanco Corn Multi 150ml 4/6|24|0
+(BG) Samanco Red Bean & Walnut 150ml|30|0
+(BG) Samanco Chapssaltteok 150ml|30|30
+(BG) Samanco Custard Cream 150ml|30|12
+(BG) Pangtoa Choco Chiffon 150ml|20|20
+(BG)Cledor Bar Berry Mix 90ml|24|0
+(BG)Cledor Bar Blueberry Cream Cheese 85ml|24|0
+(BG)Cledor Bar Cookie & Choco 90ml|24|0
+(BG)Cledor Bar Cookie & Cream 90ml|24|0
+(BG)Cledor Bar Espresso 90ml|24|0
+(BG)Encho Pinipig Bar 70ml|40|120
+Cledor Chocolate Cheese Cake 110ml|24|0
+Cledor Red Carpet Cream Cheese 110ml|24|0
+Cledor Cookies and Cream 260ml|12|0
+Cledor Parfait Chocolate 260ml|12|0
+Cledor Cherry Blossom 260ml|12|0
+Yomamte Bar Plain 70ml|40|0
+Yomamte Bar Peach 70ml|40|40
+Yomamte Bar Strawberry 70ml|40|0
+Yomamte Bar Milk 70ml|40|0
+Yomamte Cone Strawberry 150ml|24|0
+Yomamte Cone Shooting Star 150ml|24|24
+Yomamte Cone Plain 150ml|24|0
+Yomamte Cup Yogurt Strawberry 710ml|6|0
+Yomamte Cup Yogurt Blueberry 710ml|6|6
+Yomante Ice Cream Cup Honey Plain 710ml|6|6
+Melon Big Bar 75ml|96|0
+(BG)Excellent Ice Cream 800ml|8|8
+Lotte Greek Yogurt Ice Bar Blueberry (Fraise) 85ml|36|180
+Lotte Pangpare Soft Bar Choco 70ml|40|0
+Lotte Pangpare Softbar Vanilla 70ml|40|0
+Lotte Pangpare Softbar Melon 70ml|40|0
+Lotte Crispy Crunch & Sweet Strawberry Bar 70ml|40|40
+Lotte Joee Mango Cream 80ml|36|72
+Lotte Joee Grain Crumble 80ml|36|72
+Lotte Joee Hazelnut Cacao 80ml|36|72
+Lotte Greek Yogurt Ice Bar Strawberry (Fraise) 85ml|36|0
+Lotte Cookie O Cocoa 130ml|24|48
+Lotte Fanfare Choco 195ml|15|45
+Lotte Fanfare Vanilla 195ml|15|30
+Lotte Fanfare Strawberry 195ml|15|60
+Lotte Pangpare Blueberry 90ml|15|30
+Lotte Goo Goo Cone Star Choco 160ml|24|48
+Lotte Goo Goo Cone Star Choco 660ml|6|0
+Lotte Goo Goo Chocolate & Marshmallow Ice Cream with Peanut & Caramel|30|0
+Lotte Crispy Crunch Ice Cone 160ml|24|0
+Lotte Red Bean Cake 150ml|24|24
+Lotte Food Choco Fudge 70ml/40|40|40
+Lotte Pepero bar Peanut 75ml|40|80
+Lotte Pepero bar Almond 75ml|40|0
+(LVL)The Yogurt 180ml|24|0
+(LVL)The Yogurt Mango 180ml|24|48
+(LVL)Labeaute Choco 320ml|15|0
+(LVL)Labeaute Cookie & Cream 320ml 15/-|15|15
+(LVL)Mango 30% Bar 85ml|40|0
+(LVL)LOL Parfait 331ml|15|0
+(LVL)Devil's Parfait 320ml|15|15
+(LTJ)Double Bianco 210ml|15|0
+(LTJ)Double Bianco Berry Berry 185ml|15|0
+(LTJ)Triple Bianco 230ml|15|15
+(LVL)Cebu Mango Ice-flakes 220ml 15/-|15|15
+(LVL)Devil's Iceflakes 220ml 15/-|15|0
+LalaSweet Low Sugar Chocolate Choco Ice Bar Multipack 90ml|72|72
+LalaSweet Low Sugar Cookie&Cream Choco Ice Bar 90ml|72|72
+Lala Sweet Strawberry Yogurt Ice Cream Bar 70ml|72|0
+Noir Bar Cookies&Cream Ice Cream Sandwich 150ml|24|0
+Lotte Melonia Melon 70ml|40|200
+Melonia Mango 70ml|40|40
+Melonia Strawberry 70ml|40|40
+Melonia Banana 70ml|40|40
+Lotte Screw Bar Okcal 70ml|40|40
+Jaws Bar Okcal 70ml|40|40
+Watermelon Bar Okcal 70ml|40|40
+Tetris Ice Bar 70ml|40|40
+(YUS) Tongue-shaped Ice Bar 67ml/30|30|30
+(YUS) Tongue-shaped Ice Bar Strawberry 67ml|30|30
+(YUS) Tongue-shaped Ice Bar Mango 67ml|30|30
+(LVL) The Yogurt Honey Yuja 180ml|24|48
+Lotte Red Bean Bar 70ml|40|40
+Lotte Papico Choco 130ml|35|35
+Lotte Papico Strawberry 130ml|35|35
+# OTHER
+Seaweed Roll (Anycook)|10|0
+Donkatsu Pork Cutlet|10|0
+Fried Seaweed Roll 1kg|10|0
+(DW)Spanish Mackerel 340g|24|0
+Salmon 250g|24|0
+(SJD)Bacon 1kg 5/-|5|5
+Frozen Fried Tofu 60g|20|20
+Ham for Kimbap(SJD)Kimbap Ham 100g/20|20|20
+Anchovy (L)|1|2
+</script>
+<script type="text/plain" id="rawAlcohol">
+80432402641|Olmeca Tequila 1L|pc|1,035.00||2
+80432404270|Olmeca Tequila 700ml|pc|880||2
+80480005269|Bacardi Black 750ml|pc|955||2
+80480025403|Bacardi Gold 750ml|pc|760||2
+80480400637|Bacardi Coconut Rum 750ml|pc|1,160.00||2
+85246502204|Makers Mark 8YO 750ml|pc|1,725.00||1
+88004012748|Platinum 7x Vodka 750ml|pc|235||2
+11414|Yellow Tail Pink Moscato 3+1free 750ml|Amt|1,635.00||1
+2208120116689|Jack Daniels 1L with Tote Bag|pc|1,835.00||2
+42213277|Monkey 47 Gin 500ml|pc|2,815.00||2
+4801032111025|(LKG)San Mig Pale-Pilsen 320ml|pc|70|1|18
+4801032111162|(LKG)SM-Pale Pilsen330ml|pc|80||-
+4801032115047|(LKG)San Miguel Pale Pilsen in can 330ml|pc|60|1|21
+4801032211046|(LKG)Red Horse Beer 330ml|pc|60|1|16
+4801032211077|(LKG)Red Horse Beer 500ml|pc|80|1|14
+4801032211138|(LKG)Red Horse Beer 1L|pc|160|1|8
+4801032215044|(LKG)Red Horse Beer in can 330ml|pc|65||36
+4801032285047|(LKG)San Mig Apple Flavor in can 330ml|pc|60||27
+4801032285054|(LKG)San Mig Lemon Flavor in can 330ml|pc|60||24
+4801032285092|(LKG)San Mig Lychee Flavor in can 330ml|pc|60||24
+4801032741048|(LKG)San Mig Light 330ml|pc|65|1|24
+4801032745046|(LKG)San Mig light in can 330ml|pc|60||8
+4806508630000|Novellino Rosso Classico 750ml|pc|330||2
+4806508630017|Novellino Rosso Vivace 750ml|pc|395||2
+4806508630031|Novellino Bianco Classico 750ml|pc|330||2
+4806508630055|Novellino Strawberry Passion 750ml|pc|330||2
+4806508630079|Novellino Wild Blackberry 750ml|pc|330||2
+4806508630239|Novellino Rosso Classico Light 750ml|pc|330||2
+4806508630277|Novellino Sangria 750ml|pc|355||2
+4806508630284|Novellino Sparkling Red 750ml|pc|245||2
+4806508630352|Novellino Sparkling Strawberry 750ml|pc|245||2
+4806517271805|Alfonso Zero 1L with glass|pc|355||2
+5000267114279|Johnnie Walker Blue 750ml|pc|8,020.00||1
+5000267116426|Johnnie Walker Double Black 700ml|pc|1,585.00||2
+5000267125046|Johnnie Walker Black 1L|pc|1,129.00||2
+5000267134710|Johnnie Walker Green 700ml|pc|2,850.00||1
+5000267190525|Johnnie Walker Blonde 700ml|pc|1,035.00||1
+5000277001156|Dewars White Label 750ml|pc|1,080.00||1
+5000277002535|Dewars 12YO 750ml|pc|1,080.00||1
+5000281021621|Singleton Dufftown 12YO 700ml|pc|2,085.00||2
+5010314302863|Macallan 12YO Double Cask 700ml|pc|5,740.00||1
+5010314304904|Naked Malt Whisky 700ml|pc|2,105.00||2
+5010327000176|Glenfiddich 12YO New Label 700ml|pc|2,845.00||1
+5010327105215|Monkey Shoulder 700ml|pc|1,810.00||2
+7312040017683|Absolut Vodka Swedish 700ml|pc|785||2
+7312040350322|Absolut Wild Berri 1L|pc|1,090.00||2
+745891331665|(LKG)Chungha Soju 300ml|Amt|250||-
+7501035010093|Jose Cuervo Gold 1L|pc|1,225.00||-
+7501035042131|Jose Cuervo Gold 700ml|pc|895||1
+7640171033983|Dewars 8YO Caribbean Smooth 750ml|pc|1,135.00||2
+7640171037677|Dewars 8YO Japanese Smooth 750ml|pc|1,135.00||2
+7640171037936|Dewars 8YO Ilegal Smooth 750ml|pc|1,135.00||2
+7640171038308|Dewars 8YO Portugese Smooth 750ml|pc|1,135.00||2
+795652200679|(HTJ)Jinro 24 700ml|pc|220||-
+8.81E+12|WALMAE MAKGEOLLI|Amt|0||-
+8410028900091|Alfonso I Light Brandy 1L|pc|315||12
+8410028901166|Alfonso Light 1.75ml|pc|720||6
+8410028901210|Alfonso Platinum 1L|pc|390||6
+8410028902064|Alfonso Platinum 1.75ml|pc|760||2
+8410028905133|Pablo Tequila Light Gold 1L|pc|515||2
+8410028905812|Alfonso Light Tripck x4 with Argentina 1L|pck|945||4
+8801021105598|(OBB)Hanmac Beer in can 355ml|pc|165||17
+8801021105833|(OBB)HanMac Beer 500ml|pc|190||-
+8801022000014|(CUC)Chumchurum Yogurt 360ml|pc|115||23
+8801022023037|(LTC)Krush Beer in Can 355ml|pc|165||22
+8801022023136|(LTC) Krush Beer 500ml|pc|190||-
+8801030000396|(CUC)Chumchurum Strawberry 360ml|pc|115|1|32
+8801030000488|(CUC)Chumchurum Blueberry 360ml|pc|115||16
+8801030995401|(LTC)Baekwa Soobok 1.8L|Amt|900||8
+8801030995425|(LTC)Baekwa Soobok 700ml|Amt|450||1
+8801030996484|(CUC)Chumchurum Green Grapes 360ml|pc|115|1|12
+8801030998075|(LTC)Kloud Beer Can 500ml|pc|190||-
+8801030999034|(LTC)Kloud Beer in Can 355ml|pc|165||-
+8801048096855|(HTJ)Llpum Jinro Gift Set 375*3+on the rocks glass 2|pc|2,700.00||1
+8801048101023|(HTJ)Jinro is back Soju 360ml|Amt|150|5|24
+8801048178018|(HTJ)Jinro Chamisul Soju Strawberry 360ml|Amt|115|4|23
+8801048178308|(HTJ)Jinro Soju Plum 360ml|Amt|115|3|12
+8801048181292|(HTJ)Jinro Soju Peach 360ml|Amt|115||14
+8801048181407|(HTJ)Chamisul Sujo Set-Fresh 1 Bottle+ Green Grape 1 Bottle+ Color Shot 1 Glass|set|240||10
+8801048181421|(HTJ)Jinro Chamisul Soju Lemon 360ml|pc|115|3|30
+8801048921003|(HTJ)Jinro Soju Grape Fruit 360ml|Amt|115|3|11
+8801048921102|(HTJ)Jinro Soju Green Grape 360ml|Amt|115|1|15
+8801048941001|(HTJ)Jinro Soju Original 360ml|Amt|115|8|11
+8801048951000|(HTJ)Jinro Soju Fresh 360ml|Amt|115|2|28
+8801056052522|(CUC)Chumchurum Original 360ml|pc|115|1|30
+8801056053000|(LTJ)Chumchurum Korean Soju Saero 375ml|Amt|135||28
+8801100128845|(GD)Korean Blueberry Soju 360ml|pc|100||-
+8801100128906|(GD)Korean Peach Soju 360ml|pc|100||-
+8801100129347|(GD)Korean Green Grape Soju 360ml|pc|100||-
+8801100129729|(GD)Korean Original Soju 360ml|pc|100||-
+8801100130367|(GD)Korean Melon Soju 360ml|pc|100||1
+8801100130879|(GD)Korean Cherry Soju 360ml|pc|100||1
+8801100131036|(GD)Korean Apple Soju 360ml|pc|100||-
+8801100133450|(GD) Clean Soju|pc|100||1
+8801119221117|(HTJ)Hite Zero in Can 350ml|pc|165||7
+8801119380012|(HIJ)Kelly Beer 500ml|Amt|170||-
+8801119380418|(HIJ)Kelly Beer in Can 355ml|pc|165||23
+8801119381019|(HIJ) Kelly Beer can 500ml|pc|190||-
+8801119740014|(HIJ)Terra Beer in Can 355ml|Amt|165||11
+8801119740113|(HIJ)Terra Beer Can 500ml|Amt|180||-
+8801119770011|(HIJ)Terra Beer 500ml|pc|180||11
+8801858011017|(OBB)Cass Beer 355ml|Amt|120||22
+8801858011024|(OBB)Cass Beer CAn 500ml|Amt|190||-
+8801858044701|(OBB)Cass Beer 500ml|pc|180||7
+8802340112168|(CUC)Chumchurum Peach 360ml|pc|115|1|20
+8802340112175|(CUC)Chumchurum Green Apple 360ml|pc|115|1|23
+8802521110266|(LKG)Bekseju Wine|Amt|320||-
+8802521122221|(KSD)Makgeolli Original 750ml|Amt|135||17
+8802521122733|(KSD)Makgeolli Can Original 350ml|pc|100||-
+8802521201551|(KSD)Makgeolli Grape 750ml|pc|130||6
+8802521202343|(KSD)Makgeolli Can Peach 350ml|pc|90||-
+8802521202350|(KSD)Makgeolli Can Banana 350ml|pc|90||23
+8802521202367|(KSD)Makgeolli Can White Grape 350ml|pc|90|1|6
+8802521894746|(KSD)Makgeolli Peach 750ml|pc|130||4
+8802521894753|(KSD)Makgeolli Banana 750ml|pc|130|1|19
+8805987008054|(HTJ)Geumsan Insamju Soosam 23 Ginseng Soju 375ml|pc|1,150.00||10
+8809106483753|(SW) Bokbunjaju 375ml|pc|420||4
+8809288981016|(SJS)Wolmae Makgeolli in can 350ml|pc|95||-
+8809288981191|(SJS)Walmae Makgeolli 1L|Amt|140||-
+8809624620173|(YUS)Kyeongbokgung IPA 500ml|pc|180||-
+9322214007387|Yellow Tail Chardonnay 750ml|pc|545||1
+9322214007400|Yellow Tail Shiraz '24 750ml|pc|545||1
+9322214008988|Yellow Tail Cab. Sauv. 750ml|pc|545||1
+9322214009060|Yellow Tail Merlot 750ml|pc|545||1
+9322214010608|Yellow Tail Joey Chard 187ml|pc|195||-
+9322214010646|Yellow Tail Joey Shiraz 187ml|pc|195||-
+9322214011063|Yellow Tail Joey Merlot 187ml|pc|195||-
+9322214011407|Yellow Tail Moscato 750ml|pc|545||1
+9322214011414|Yellow Tail Pink Moscato 750ml|pc|545||1
+9322214011681|Yellow Tail Joey Cab Sauv 187ml|pc|195||-
+9322214016891|Yellow Tail Gold Moscato 750ml|pc|545||1
+9700895677424|Jack Daniels Whiskey 700ml W/T-Shirt|pc|1,460.00||2
+L04396|Zafiro White Gin 1L w/Shirt|Amt|345||1
+L04433|Zafiro Pink Gin 1L w/Shirt|Amt|345||1
+L05294|Zafiro Calamansi Gin 700ml|pc|320||2
+L05317|Zafiro Calamansi Gin 1L|pc|355||2
+L05539|Zafiro White Gin 700ml w/Cocktail Juice|Amt|315||2
+L05553|Zafiro Pink Gin 700ml w/Cocktail Juice|Amt|325||2
+</script>
+<script>
+function reportRuntimeError(message){
+  var box=document.getElementById('runtimeError');
+  if(box){box.textContent='System error: '+message;box.classList.remove('hidden')}
+  console.error('Inventory system error:',message);
+}
+window.addEventListener('error',function(e){reportRuntimeError(e.message||'Unexpected JavaScript error')});
+window.addEventListener('unhandledrejection',function(e){
+  var reason=e.reason;
+  reportRuntimeError(reason&&reason.message?reason.message:String(reason||'Uncaught asynchronous error'));
+});
+// Each store has its own item list, taken from its own inventory sheet (rawitems1 = Walk in 1, rawitems2 = Walk in 2).
+// One line per item: name | pieces per box | opening stock in pieces on Dec 1.
+function buildSample(elId){
+  var out=[],cat='',id=0;
+  document.getElementById(elId).textContent.split('\n').forEach(function(ln){
+    ln=ln.trim();if(!ln)return;
+    if(ln[0]==='#'){cat=ln.slice(1).trim();return}
+    var q=ln.split('|'),ppb=+q[1];id++;
+    out.push({id:id,name:q[0].trim(),sku:cat.slice(0,3)+'-'+('00'+id).slice(-3),unit:'pc',hasBox:true,cat:cat,price:0,min:ppb,ppb:ppb,open:+q[2],oy:2026,om:11,
+      inn:[0,0,0,0,0,0,0,0,0,0,0,0],out:[0,0,0,0,0,0,0,0,0,0,0,0]});
+  });
+  return out;
+}
+function buildAlcohol(elId){
+  var out=[],id=0,today=new Date(),zero=function(){return [0,0,0,0,0,0,0,0,0,0,0,0]};
+  document.getElementById(elId).textContent.split('\n').forEach(function(ln){
+    ln=ln.trim();if(!ln)return;
+    var q=ln.split('|');
+    if(q.length!==6)throw new Error('Invalid alcohol inventory row: '+ln);
+    var price=Number(q[3].replace(/,/g,'')),min=q[4].trim()===''||q[4].trim()==='-'?0:Number(q[4]),opening=q[5].trim()==='-'?0:Number(q[5]);
+    if(!q[0].trim()||!q[1].trim()||!q[2].trim()||!Number.isFinite(price)||!Number.isSafeInteger(min)||min<0||!Number.isSafeInteger(opening)||opening<0)throw new Error('Invalid alcohol inventory row: '+ln);
+    id++;
+    out.push({id:id,sku:q[0].trim(),name:q[1].trim(),unit:q[2].trim(),hasBox:false,cat:'Alcohol and Drinks',price:price,min:min,ppb:1,open:opening,oy:today.getFullYear(),om:today.getMonth(),
+      binn:zero(),bout:zero(),inn:zero(),out:zero()});
+  });
+  return out;
+}
+var SAMPLE = {w1: buildSample('rawitems1'), w2: buildSample('rawitems2'), alcohol: buildAlcohol('rawAlcohol')}, items = [], vis = [], store = 'w1', STORES = {w1:'Walk in 1', w2:'Walk in 2', alcohol:'ALCOHOL AND DRINKS', foods:'Foods', noodles:'NOODLES'};
+
+var M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+// Sample figures are for BASE year. Later years start from the carried-over closing stock of the year before.
+var view = 'all', BASE = 2026, TY = new Date().getFullYear(), YEAR = Math.max(BASE, TY), YMAX = Math.max(BASE, TY) + 1;
+
+function $(id){return document.getElementById(id)}
+function setPasswordVisibility(id,visible){
+  var input=$(id),button=document.querySelector('[data-password-toggle="'+id+'"]');
+  input.type=visible?'text':'password';
+  button.textContent=visible?'Hide':'Show';
+  button.setAttribute('aria-label',visible?'Hide password':'Show password');
+  button.setAttribute('aria-pressed',String(visible));
+}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function peso(n){return '₱'+Number(n).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function num(n){return Number(n).toLocaleString('en-PH')}
+function sum(a,f,t){var s=0;for(var i=f;i<=t;i++)s+=a[i];return s}
+function inj(it,m){return YEAR===it.oy&&m>=it.om?it.open:0}
+function endQty(it,m){return it.yopen+inj(it,m)+sum(it.inn,0,m)-sum(it.out,0,m)}
+function boxes(q,p,u,hasBox){u=u||'pcs';if(hasBox===false)return num(q)+' '+u;p=p||1;var b=Math.floor(q/p),r=q%p;return b&&r?b+' box + '+r+' '+u:b?b+' box':r?r+' '+u:'0'}
+function status(it,q){return q<=0?['out','Out of stock']:q<=it.min?['low','Low stock']:['ok','In stock']}
+function signed(n){return (n>0?'+':'')+num(n)}
+function total(f){return items.reduce(function(a,it){return a+f(it)},0)}
+
+function buildPeriod(){$('period').innerHTML = '<option value="all">All year '+YEAR+'</option>' + M.map(function(m,i){return '<option value="'+i+'">'+m+' '+YEAR+'</option>'}).join('');$('period').value=view}
+buildPeriod();
+$('period').onchange = function(){view=this.value;render()};
+$('rfilter').onchange = function(){render()};
+
+function render(){
+  var all = view==='all', from = all?0:+view, to = all?11:+view;
+  $('asof').textContent = (all ? 'Full year. Stock levels are as of end of December '+YEAR+'.' : M[to]+' '+YEAR+'. Stock levels are as of end of '+M[to]+'.') + (YEAR>BASE ? ' Opening stock is carried over from December '+(YEAR-1)+'.' : '');
+
+  // Per-item figures for the selected period
+  var rows = items.map(function(it){
+    var q = endQty(it,to);
+    return {it:it, q:q, i:sum(it.inn,from,to), o:sum(it.out,from,to), v:q*it.price};
+  });
+  var units=0, value=0, ins=0, outs=0, low=0;
+  rows.forEach(function(r){units+=r.q;value+=r.v;ins+=r.i;outs+=r.o;if(r.q<=r.it.min)low++});
+
+  // Stat cards (stock value only when items have prices)
+  var hasPrice=items.some(function(it){return it.price>0}),bx=0;rows.forEach(function(r){bx+=r.q/(r.it.ppb||1)});
+  $('stats').innerHTML = [['Total items',items.length],['Units in stock',num(units)],hasPrice?['Stock value',peso(value)]:['Boxes in stock',num(Math.round(bx*10)/10)],['Low or out of stock',low]]
+    .map(function(s,k){return '<div class="stat'+(k===3&&low?' warn':'')+'"><b>'+s[1]+'</b><span>'+s[0]+'</span></div>'}).join('');
+
+  // Month totals
+  var tin=[],tout=[],tend=[],tval=[];
+  M.forEach(function(_,m){
+    tin[m]=total(function(it){return it.inn[m]});
+    tout[m]=total(function(it){return it.out[m]});
+  });
+
+  // Chart: stock in vs stock out
+  var mx = Math.max.apply(null,tin.concat(tout,[1]));
+  $('chart').innerHTML = '<div class="legend"><span><b class="bi"></b>Stock in</span><span><b class="bo"></b>Stock out</span></div><div class="chart">'
+    + M.map(function(m,i){return '<div class="mc'+(!all&&i===to?' sel':'')+'" title="'+m+': '+tin[i]+' in, '+tout[i]+' out"><div class="pair"><i class="bi" style="height:'+(tin[i]/mx*130)+'px"></i><i class="bo" style="height:'+(tout[i]/mx*130)+'px"></i></div>'+m+'</div>'}).join('')+'</div>';
+
+  // Needs restocking
+  var L = rows.filter(function(r){return r.q<=r.it.min}).sort(function(a,b){return (a.q<=0)-(b.q<=0)||a.q-b.q});
+  $('lowl').innerHTML = L.slice(0,10).map(function(r){var s=status(r.it,r.q);return '<li><span>'+esc(r.it.name)+'</span><span class="tag '+s[0]+'">'+(r.q<=0?'Out of stock':r.q+' left')+'</span></li>'}).join('') + (L.length>10?'<li class="muted">+'+(L.length-10)+' more items. Open Stocks to see them all.</li>':'') || '<li class="muted">All stock levels are healthy.</li>';
+
+  // Remaining stocks at the end of the selected month
+  $('rmt').textContent = 'Remaining stocks · '+STORES[store]+' · '+M[to]+' '+YEAR;
+  $('rms').textContent = (all ? 'Stock left at the end of the year (December). ' : 'Stock left at the end of '+M[to]+'. ') + 'Change the month with the Period selector above.';
+  var rf = $('rfilter').value;
+  var RR = rows.filter(function(r){return rf==='has'?r.q>0:rf==='low'?r.q<=r.it.min:true});
+  var rt = '<thead><tr><th>Item</th><th>Unit</th><th>Price</th><th>Unit/box</th><th>Remaining quantity</th><th>Box + quantity</th><th class="l">Status</th></tr></thead><tbody>', lc = null, tp = 0;
+  RR.forEach(function(r){
+    if(r.it.cat!==lc){lc=r.it.cat;rt+='<tr><td class="cat" colspan="7">'+esc(lc)+'</td></tr>'}
+    var s=status(r.it,r.q);tp+=r.q;
+    rt+='<tr><td>'+esc(r.it.name)+'</td><td>'+esc(r.it.unit||'pc')+'</td><td>'+peso(r.it.price)+'</td><td>'+(r.it.hasBox===false?'—':r.it.ppb)+'</td><td>'+num(r.q)+'</td><td>'+boxes(r.q,r.it.ppb,r.it.unit,r.it.hasBox)+'</td><td class="l"><span class="tag '+s[0]+'">'+s[1]+'</span></td></tr>';
+  });
+  rt += '</tbody><tfoot><tr><td>Total'+(rf?' (shown)':'')+'</td><td></td><td></td><td></td><td>'+num(tp)+'</td><td></td><td></td></tr></tfoot>';
+  $('rmtab').innerHTML = RR.length ? rt : '<tbody><tr><td class="muted" colspan="7">No items match this filter.</td></tr></tbody>';
+
+  // Stock by category
+  var cats={}; rows.forEach(function(r){cats[r.it.cat]=(cats[r.it.cat]||0)+r.q});
+  var cm = Math.max.apply(null,Object.keys(cats).map(function(k){return cats[k]}).concat([1]));
+  $('cats').innerHTML = Object.keys(cats).map(function(k){return '<div class="bar"><span>'+esc(k)+'</span><i style="width:'+(cats[k]/cm*100)+'%"></i><b>'+num(cats[k])+'</b></div>'}).join('') || '<p class="muted">No items yet.</p>';
+}
+// ---------- Roles, login, daily stocks ----------
+var PERM={admin:['dash','stocks','deliveries','settings','pick'],cashier:['stocks','deliveries','settings','pick']};
+var LBL={dash:'Dashboard',stocks:'Stocks',deliveries:'Deliveries',settings:'Settings',pick:'Stores'};
+var mem={}, inventoryDb=null, databaseReady=false, pendingDbWrites=[], me=null, ov={}, smonth=new Date().getMonth(), smode='out', loginRole='admin', curView='dash', canCreateAdmin=false;
+$('lgo').onclick=loginSafely;
+[$('lu'),$('lp')].forEach(function(el){el.onkeydown=function(ev){if(ev.key==='Enter'){ev.preventDefault();loginSafely()}}});
+function K(n){return 'inv_'+n+'_'+store}
+function openInventoryDatabase(){
+  return new Promise(function(resolve,reject){
+    if(!window.indexedDB){reject(new Error('This browser does not support the local database.'));return}
+    var request;
+    try{request=window.indexedDB.open('walk-in-inventory-db',1)}catch(error){reject(error);return}
+    request.onupgradeneeded=function(){
+      var database=request.result;
+      if(!database.objectStoreNames.contains('records'))database.createObjectStore('records',{keyPath:'key'});
+    };
+    request.onsuccess=function(){
+      inventoryDb=request.result;
+      inventoryDb.onversionchange=function(){inventoryDb.close();inventoryDb=null;databaseReady=false;reportRuntimeError('The local database changed in another window. Reload this page before continuing.')};
+      resolve(inventoryDb);
+    };
+    request.onerror=function(){reject(request.error||new Error('Could not open the local database.'))};
+    request.onblocked=function(){reject(new Error('The local database is blocked by another open app window. Close the other window and try again.'))};
+  });
+}
+function initializeDatabase(){
+  var legacy=[],legacyError=null;
+  try{
+    for(var i=0;i<localStorage.length;i++){
+      var key=localStorage.key(i);
+      if(key&&key.indexOf('inv_')===0)legacy.push({key:key,value:localStorage.getItem(key)});
+    }
+  }catch(error){legacyError=error}
+  return openInventoryDatabase().then(function(database){
+    return new Promise(function(resolve,reject){
+      var transaction;
+      try{transaction=database.transaction('records','readwrite')}catch(error){reject(error);return}
+      var records=transaction.objectStore('records'),request=records.getAll(),cache={},migrationError=null;
+      request.onsuccess=function(){
+        var stored=request.result||[];
+        stored.forEach(function(record){if(record&&typeof record.key==='string'&&typeof record.value==='string')cache[record.key]=record.value});
+        if(legacyError&&!stored.length){migrationError=new Error('Could not read the existing browser data for migration: '+legacyError.message);transaction.abort();return}
+        legacy.forEach(function(record){
+          if(!Object.prototype.hasOwnProperty.call(cache,record.key)){
+            cache[record.key]=record.value;
+            records.put(record);
+          }
+        });
+        mem=cache;
+      };
+      request.onerror=function(){migrationError=request.error||new Error('Could not read database records');transaction.abort()};
+      transaction.oncomplete=function(){databaseReady=true;resolve()};
+      transaction.onerror=transaction.onabort=function(){
+        reject(migrationError||transaction.error||new Error('Could not initialize the local database.'));
+      };
+    });
+  });
+}
+function persistDatabaseRecord(key,value,remove){
+  return new Promise(function(resolve,reject){
+    if(!inventoryDb){reject(new Error('The local database is not ready.'));return}
+    var transaction;
+    try{
+      transaction=inventoryDb.transaction('records','readwrite');
+      if(remove)transaction.objectStore('records').delete(key);
+      else transaction.objectStore('records').put({key:key,value:value});
+    }catch(error){reject(error);return}
+    transaction.oncomplete=function(){resolve()};
+    transaction.onerror=function(){reject(transaction.error||new Error('Database write failed.'))};
+    transaction.onabort=function(){reject(transaction.error||new Error('Database write was cancelled.'))};
+  });
+}
+function trackDatabaseWrite(key,promise){
+  pendingDbWrites.push(promise);
+  promise.then(function(){
+    pendingDbWrites=pendingDbWrites.filter(function(write){return write!==promise});
+  },function(error){
+    pendingDbWrites=pendingDbWrites.filter(function(write){return write!==promise});
+    reportRuntimeError('Could not save '+key+' to the local database: '+error.message);
+  });
+}
+function flushDatabase(){return Promise.all(pendingDbWrites.slice())}
+function lsGet(k){return Object.prototype.hasOwnProperty.call(mem,k)?mem[k]:null}
+function lsDel(k){
+  delete mem[k];
+  try{localStorage.removeItem(k)}catch(e){}
+  if(inventoryDb)trackDatabaseWrite(k,persistDatabaseRecord(k,null,true));
+}
+function lsSet(k,v){
+  mem[k]=v;
+  try{localStorage.setItem(k,v)}catch(e){}
+  if(inventoryDb)trackDatabaseWrite(k,persistDatabaseRecord(k,v,false));
+}
+function load(k,d){try{var r=lsGet(k);return r?JSON.parse(r):d}catch(e){return d}}
+function save(k,v){lsSet(k,JSON.stringify(v))}
+async function hash(p){try{var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('bodega:'+p));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}catch(e){return 'p:'+btoa(unescape(encodeURIComponent(p)))}}
+async function getUsers(){var u=load('inv_users',[]);return Array.isArray(u)?u:[]}
+function hv(){var h=location.hash.slice(1);return h==='dashboard'?'dash':h}
+function show(v){['front','authv','setup','app','restricted'].forEach(function(x){$(x).classList.toggle('hidden',x!==v)});window.scrollTo(0,0)}
+
+// Each store keeps its own items and daily entries (ov) in separate storage keys.
+// Sample monthly figures are the base; daily entries override them month by month.
+function loadStore(st){
+  store=st;
+  var sv=load(K('items'),st==='w1'?load('inv_items',null):null);
+  var source=Array.isArray(sv)?sv:JSON.parse(JSON.stringify(SAMPLE[st]||[]));
+  items=source.map(function(x){x.binn=(x.binn||x.inn).slice();x.bout=(x.bout||x.out).slice();x.inn=x.binn.slice();x.out=x.bout.slice();x.oy=x.oy||BASE;x.om=x.om||0;x.ppb=x.ppb||1;x.unit=x.unit||'pc';x.hasBox=x.hasBox!==false;return x});
+  if(st==='alcohol'&&!load('inv_alcohol_import_v1',false)){
+    var known={};items.forEach(function(it){known[String(it.sku)]=true});
+    SAMPLE.alcohol.forEach(function(it){if(!known[String(it.sku)])items.push(JSON.parse(JSON.stringify(it)))});
+    saveItems();save('inv_alcohol_import_v1',true);
+  }
+  var raw=load(K('cells'),st==='w1'?load('inv_cells',{}):{});ov={};
+  Object.keys(raw).forEach(function(k){var q=k.split('|');ov[q.length===3?q[0]+'|'+q[1]+'|'+BASE+'|'+q[2]:k]=raw[k]});
+  applyCells();markStore();buildCats();
+}
+function markStore(){document.querySelectorAll('#storeseg [data-store]').forEach(function(b){b.setAttribute('aria-current',String(b.dataset.store===store))})}
+function buildStoreChoices(){
+  var keys=Object.keys(STORES);
+  $('storeseg').innerHTML=keys.map(function(k){return '<button class="tab" type="button" data-store="'+k+'">'+esc(STORES[k])+'</button>'}).join('');
+  $('storeChoices').innerHTML=keys.map(function(k){return '<button class="card storebtn" type="button" data-store="'+k+'"><h3>'+esc(STORES[k])+'</h3><span class="muted">Separate stock and delivery records for '+esc(STORES[k])+'.</span></button>'}).join('');
+  $('printStoreChoices').innerHTML=keys.map(function(k){return '<button class="btn" type="button" data-print-store="'+k+'">'+esc(STORES[k])+'</button>'}).join('')+'<button class="btn" type="button" id="printCancel">Cancel</button>';
+  $('deliveryStore').innerHTML=keys.map(function(k){return '<option value="'+k+'">'+esc(STORES[k])+'</option>'}).join('');
+  $('deliveryStore').value=store;
+  markStore();
+}
+buildStoreChoices();
+function setStore(st){loadStore(st);save('inv_session',{user:me.user,store:st});render();go(me.role==='admin'&&curView!=='pick'?curView:'stocks')}
+function saveItems(){save(K('items'),items.map(function(it){return {id:it.id,name:it.name,sku:it.sku,unit:it.unit,hasBox:it.hasBox,cat:it.cat,price:it.price,min:it.min,open:it.open,oy:it.oy,om:it.om,ppb:it.ppb,binn:it.binn,bout:it.bout}}))}
+function dim(y,m){return new Date(y,m+1,0).getDate()}
+function lim(y,m){var t=new Date(),ty=t.getFullYear(),cm=t.getMonth();return y<ty?dim(y,m):y>ty?0:m<cm?dim(y,m):m===cm?t.getDate():0}
+function seed(it,type,y,m){
+  var a=[];for(var i=0;i<31;i++)a.push(0);
+  if(y!==BASE)return a;
+  var tot=(type==='in'?it.binn:it.bout)[m]||0,l=lim(y,m);
+  if(!tot||!l)return a;
+  if(type==='in'){a[0]=tot;return a}
+  for(var k=0;k<tot;k++)a[(k*7+it.id*3+m*5)%l]++;
+  return a;
+}
+function grid(it,type,y,m){var k=it.id+'|'+type+'|'+y+'|'+m;return ov[k]?ov[k].slice():seed(it,type,y,m)}
+// Opening stock of a year = the item's first opening stock + everything received minus sold in the years before.
+// This is how the remaining stock of December becomes the opening stock of January.
+function openYear(it,y){
+  if(y<=it.oy)return 0;
+  var b=it.open;
+  for(var yy=it.oy;yy<y;yy++)for(var m=0;m<12;m++)b+=sum(grid(it,'in',yy,m),0,30)-sum(grid(it,'out',yy,m),0,30);
+  return b;
+}
+function applyCells(){items.forEach(function(it){it.yopen=openYear(it,YEAR);it.inn=[];it.out=[];for(var m=0;m<12;m++){it.inn.push(sum(grid(it,'in',YEAR,m),0,30));it.out.push(sum(grid(it,'out',YEAR,m),0,30))}})}
+function opening(it,m){return it.yopen+inj(it,m)+sum(it.inn,0,m-1)-sum(it.out,0,m-1)}
+function minBal(it){var b=0;for(var y=it.oy;y<=YMAX;y++)for(var m=0;m<12;m++){if(y===it.oy&&m===it.om)b+=it.open;var i=grid(it,'in',y,m),o=grid(it,'out',y,m),n=dim(y,m);for(var d=0;d<n;d++){b+=i[d]-o[d];if(b<0)return [y,m,d+1]}}return null}
+function canEdit(y,m,d){var t=new Date();if(me.role!=='admin')return y===t.getFullYear()&&m===t.getMonth()&&d===t.getDate();return true}
+function visible(){var q=$('sq').value.trim().toLowerCase(),c=$('scat').value;return items.filter(function(it){return (!c||it.cat===c)&&(!q||it.name.toLowerCase().indexOf(q)>-1)})}
+function buildCats(){
+  var cs=[];items.forEach(function(it){if(cs.indexOf(it.cat)<0)cs.push(it.cat)});var cur=$('scat').value;
+  $('scat').innerHTML='<option value="">All categories</option>'+cs.map(function(c){return '<option>'+esc(c)+'</option>'}).join('');
+  $('scat').value=cs.indexOf(cur)>-1?cur:'';
+  $('cl').innerHTML=cs.map(function(c){return '<option value="'+esc(c)+'">'}).join('');
+}
+function syncYear(){$('syear').value=YEAR;$('dyear').value=YEAR}
+function setYear(y){YEAR=y;applyCells();buildPeriod();syncYear();render();if(curView==='stocks')renderStocks()}
+
+function go(v){
+  if(!me)return;
+  var allowed=PERM[me.role]||[];if(!allowed.length){show('restricted');return}
+  if(allowed.indexOf(v)<0)v=allowed[0];
+  curView=v;
+  ['dash','stocks','deliveries','settings','pick'].forEach(function(x){$(x).classList.toggle('hidden',x!==v)});
+  $('head').classList.toggle('hidden',v!=='dash');
+  $('vt').textContent='Dashboard · '+STORES[store];
+  $('storeseg').classList.toggle('hidden',me.role!=='admin'||v==='settings'||v==='deliveries');
+  $('settingsAdminTools').classList.toggle('hidden',me.role!=='admin');
+  $('tabs').querySelectorAll('.tab').forEach(function(b){b.setAttribute('aria-current',String(b.dataset.v===v))});
+  if(v==='stocks')renderStocks();if(v==='deliveries'){$('deliveryStore').value=store;renderDeliveries()}if(v==='settings'&&me.role==='admin')renderUsers();
+  try{var h='#'+(v==='dash'?'dashboard':v);if(location.hash!==h)location.hash=h}catch(e){}
+  window.scrollTo(0,0);
+}
+function enter(u,keepHash){
+  me=u;
+  YEAR=Math.max(BASE,new Date().getFullYear());loadStore(keepHash&&STORES[store]?store:'w1');save('inv_session',{user:u.user,store:store});
+  $('who').textContent=u.name+' · '+u.role;
+  $('tabs').innerHTML=PERM[u.role].filter(function(v){return v!=='pick'}).map(function(v){return '<button class="tab" data-v="'+v+'">'+LBL[v]+'</button>'}).join('');
+  var adm=u.role==='admin';
+  $('back').classList.toggle('hidden',!adm);$('switch').classList.remove('hidden');$('addcard').classList.toggle('hidden',!adm);
+  smonth=new Date().getMonth();view=YEAR===new Date().getFullYear()?String(new Date().getMonth()):'all';syncYear();buildPeriod();render();show('app');
+  go(keepHash&&hv()?hv():PERM[u.role][0]);
+}
+function refreshAuth(){
+  var R=loginRole==='admin'?'Admin':'Cashier';
+  document.querySelectorAll('.auth [data-role]').forEach(function(b){b.setAttribute('aria-current',String(b.dataset.role===loginRole))});
+  $('createAdminLink').classList.remove('hidden');
+  $('ltitle').textContent=R+' log in';
+  $('lgo').textContent='Log in';
+  $('lhint').textContent='Use the login details provided by the administrator.';
+  $('lp').autocomplete='current-password';$('lerr').textContent='';
+}
+function setRole(r){loginRole=r;refreshAuth()}
+async function login(){
+  var user=$('lu').value.trim().toLowerCase(),pass=$('lp').value,e=$('lerr');e.textContent='';
+  if(!databaseReady){e.textContent='The local database is not ready. Reload the page and try again.';return}
+  if(!user||!pass){e.textContent='Enter your username and password.';return}
+  var us=await getUsers();
+  if(!us.some(function(x){return x.role==='admin'})){show('setup');return}
+  var h=await hash(pass),f=us.find(function(x){return x.user===user&&x.h===h});
+  if(!f){e.textContent='Wrong username or password. Please try again.';return}
+  if(f.role!==loginRole){e.textContent='That is a '+f.role+' account. Choose '+(f.role==='admin'?'Admin':'Cashier')+' above.';return}
+  $('lp').value='';setPasswordVisibility('lp',false);enter({user:f.user,name:f.name,role:f.role},false);
+}
+$('createAdminLink').onclick=function(){$('setupErr').textContent='';show('setup')};
+$('setupForm').onsubmit=async function(e){
+  e.preventDefault();
+  var name=$('setupName').value.trim(),user=$('setupUser').value.trim().toLowerCase(),pass=$('setupPass').value,e2=$('setupErr');
+  e2.textContent='';
+  if(!databaseReady){e2.textContent='The local database is not ready. Reload the page and try again.';return}
+  if(!name){e2.textContent='Enter your full name.';return}
+  if(!/^[a-z0-9._-]{3,}$/.test(user)){e2.textContent='Username needs at least 3 characters: letters, numbers, dot, dash, or underscore.';return}
+  if(pass.length<8){e2.textContent='Password must be at least 8 characters.';return}
+  if(pass!==$('setupConfirm').value){e2.textContent='The passwords do not match.';return}
+  var us=await getUsers();
+  if(us.some(function(x){return x.user===user})){e2.textContent='That username is already taken.';return}
+  var role=$('setupRole').value;
+  us.push({user:user,name:name,role:role,h:await hash(pass)});save('inv_users',us);
+  $('setupForm').reset();setPasswordVisibility('setupPass',false);setPasswordVisibility('setupConfirm',false);enter({user:user,name:name,role:role},false);
+};
+function loginSafely(){
+  login().catch(function(error){
+    console.error('Login failed:',error);
+    $('lerr').textContent='System error: '+(error&&error.message?error.message:String(error));
+  });
+}
+$('printStocks').onclick=function(){$('printStoreDialog').showModal()};
+$('printCancel').onclick=function(){$('printStoreDialog').close()};
+$('printStoreDialog').onclick=function(e){
+  var b=e.target.closest('[data-print-store]');if(!b)return;
+  var next=b.dataset.printStore,previous=store;
+  if(!STORES[next]){throw new Error('Unknown store selected for printing.')}
+  $('printStoreDialog').close();
+  if(next!==previous){loadStore(next);render()}
+  try{window.print()}finally{if(next!==previous){loadStore(previous);render()}}
+};
+function logout(){me=null;save('inv_session',null);$('tabs').innerHTML='';try{location.hash=''}catch(e){}show('front')}
+$('logout').onclick=logout;
+$('settingsLogout').onclick=logout;
+$('restrictedLogout').onclick=logout;
+document.addEventListener('click',function(e){
+  var p=e.target.closest('[data-password-toggle]');
+  if(p){var input=$(p.dataset.passwordToggle);setPasswordVisibility(input.id,input.type==='password');return}
+  var r=e.target.closest('[data-role]');if(r)setRole(r.dataset.role);
+  var s=e.target.closest('[data-show]');
+  if(s&&s.dataset.show==='authv')refreshAuth();
+  if(s){show(s.dataset.show);return}
+  var md=e.target.closest('[data-mode]');if(md&&me){smode=md.dataset.mode;renderStocks();return}
+  var st=e.target.closest('[data-store]');if(st&&me){setStore(st.dataset.store);return}
+  var b=e.target.closest('[data-v]');if(b&&me)go(b.dataset.v);
+});
+window.addEventListener('hashchange',function(){if(me)go(hv())});
+
+// ---------- Stocks: daily inventory, days 1 to 31 ----------
+$('smonth').innerHTML=M.map(function(m,i){return '<option value="'+i+'">'+m+' '+YEAR+'</option>'}).join('');
+$('sq').oninput=$('scat').onchange=function(){renderStocks()};
+$('smonth').onchange=function(){smonth=+this.value;$('serr').textContent='';renderStocks()};
+var yrs='';for(var yy=BASE;yy<=YMAX;yy++)yrs+='<option value="'+yy+'">'+yy+'</option>';
+$('syear').innerHTML=$('dyear').innerHTML=yrs;
+$('syear').onchange=$('dyear').onchange=function(){$('serr').textContent='';setYear(+this.value)};
+function renderStocks(){
+  var m=smonth,n=dim(YEAR,m),t=new Date(),cy=t.getFullYear(),cm=t.getMonth(),td=t.getDate(),adm=me.role==='admin',d,isT=function(x){return YEAR===cy&&m===cm&&x===td};
+  $('ssub').textContent='Daily inventory for '+M[m]+' '+YEAR+'. '+(adm?'Admins can edit any day, including days the cashier missed. ':'You can edit today’s column only ('+M[cm]+' '+td+', '+cy+'). ')+(m===0&&YEAR>BASE?'Opening stock is carried over from December '+(YEAR-1)+'.':m===0?'Opening stock is the stock at the start of the year.':'Opening stock is carried over from the previous month.');
+  $('smonth').value=m;syncYear();$('stt').textContent='Stocks · '+STORES[store];
+  document.querySelectorAll('[data-mode]').forEach(function(b){b.setAttribute('aria-current',String(b.dataset.mode===smode))});
+  var h='<thead><tr><th>Item</th><th>Unit</th><th>Price</th><th>Unit/box</th><th>Opening</th>';
+  for(d=1;d<=31;d++)h+='<th'+(isT(d)?' class="tdy"':'')+'>'+d+'</th>';
+  h+='<th>Total in</th><th>Total out</th><th>Closing quantity</th><th>Box + quantity</th>'+(adm?'<th></th>':'')+'</tr></thead><tbody>';
+  vis=visible();var lastCat=null,cols=40+(adm?1:0);
+  vis.forEach(function(it){
+    var cur=grid(it,smode,YEAR,m),x;
+    if(it.cat!==lastCat){lastCat=it.cat;h+='<tr><td class="cat" colspan="'+cols+'"><span>'+esc(it.cat)+'</span></td></tr>'}
+    h+='<tr><td>'+esc(it.name)+'</td><td>'+esc(it.unit||'pc')+'</td><td>'+peso(it.price)+'</td><td>'+(it.hasBox===false?'—':it.ppb)+'</td><td>'+num(opening(it,m))+'</td>';
+    for(x=1;x<=31;x++){
+      if(x>n){h+='<td class="na"></td>';continue}
+      h+='<td'+(isT(x)?' class="tdy"':'')+'><input class="ci" type="number" min="0" value="'+(cur[x-1]||'')+'" data-id="'+it.id+'" data-d="'+x+'"'+(canEdit(YEAR,m,x)?'':' disabled')+' aria-label="'+esc(it.name)+', day '+x+'"></td>';
+    }
+    h+='<td id="ti'+it.id+'"></td><td id="to'+it.id+'"></td><td id="cl'+it.id+'"></td><td id="bx'+it.id+'"></td>'+(adm?'<td><button class="btn sm" data-delitem="'+it.id+'">Remove</button></td>':'')+'</tr>';
+  });
+  h+='</tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td></td>';
+  for(d=1;d<=31;d++)h+=d>n?'<td class="na"></td>':'<td id="ft'+d+'"></td>';
+  h+='<td id="fti"></td><td id="fto"></td><td id="fcl"></td><td></td>'+(adm?'<td></td>':'')+'</tr></tfoot>';
+  $('stab').innerHTML=h;sums();
+}
+function sums(){
+  var m=smonth,n=dim(YEAR,m),T=[],gi=0,go2=0,gc=0,d;
+  for(d=0;d<31;d++)T.push(0);
+  vis.forEach(function(it){
+    var a=grid(it,'in',YEAR,m),b=grid(it,'out',YEAR,m),cur=smode==='in'?a:b,ti=sum(a,0,n-1),to=sum(b,0,n-1),cl=opening(it,m)+ti-to,c=$('cl'+it.id);
+    $('ti'+it.id).textContent=num(ti);$('to'+it.id).textContent=num(to);c.textContent=num(cl);c.className='num '+status(it,cl)[0];$('bx'+it.id).textContent=boxes(cl,it.ppb,it.unit,it.hasBox);
+    for(var k=0;k<n;k++)T[k]+=cur[k];
+    gi+=ti;go2+=to;gc+=cl;
+  });
+  for(d=0;d<n;d++)$('ft'+(d+1)).textContent=num(T[d]);
+  $('fti').textContent=num(gi);$('fto').textContent=num(go2);$('fcl').textContent=num(gc);
+}
+$('stab').onchange=function(e){
+  var inp=e.target;if(!inp.classList.contains('ci'))return;
+  var it=items.find(function(i){return i.id===+inp.dataset.id}),d=+inp.dataset.d,m=smonth,type=smode,err=$('serr');err.textContent='';
+  var v=inp.value===''?0:parseInt(inp.value,10),k=it.id+'|'+type+'|'+YEAR+'|'+m,prev=ov[k],before=grid(it,type,YEAR,m)[d-1];
+  if(!canEdit(YEAR,m,d)){inp.value=before||'';return}
+  if(isNaN(v)||v<0){err.textContent='Enter a whole number of 0 or more.';inp.value=before||'';return}
+  var arr=grid(it,type,YEAR,m);arr[d-1]=v;ov[k]=arr;applyCells();
+  var bad=minBal(it);
+  if(bad){
+    if(prev)ov[k]=prev;else delete ov[k];applyCells();inp.value=before||'';
+    err.textContent='Not enough stock for “'+it.name+'” on '+M[bad[1]]+' '+bad[2]+', '+bad[0]+'. Add stock in first, or enter a smaller number.';return;
+  }
+  save(K('cells'),ov);sums();render();
+};
+$('stab').onclick=function(e){
+  var b=e.target.closest('[data-delitem]');if(!b||me.role!=='admin')return;
+  if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Confirm remove';return}
+  var id=+b.dataset.delitem;items=items.filter(function(i){return i.id!==id});
+  Object.keys(ov).forEach(function(k){if(k.split('|')[0]===String(id))delete ov[k]});
+  save(K('cells'),ov);saveItems();buildCats();renderStocks();render();
+};
+$('aadd').onclick=function(){
+  var n=$('an').value.trim(),sk=$('as').value.trim(),u=$('au').value.trim()||'pc',c=$('ac').value.trim(),p=parseFloat($('ap').value)||0,ab=Math.max(1,parseInt($('ab').value,10)||1),mn=parseInt($('am').value,10),op=parseInt($('ao').value,10),e=$('aerr');e.textContent='';
+  if(!n||!sk||!c){e.textContent='Fill in the item name, SKU, and category.';return}
+  if(isNaN(p)||p<0||isNaN(mn)||mn<0||isNaN(op)||op<0){e.textContent='Enter a valid price, alert level, and opening stock.';return}
+  if(items.some(function(i){return i.sku.toLowerCase()===sk.toLowerCase()})){e.textContent='That SKU is already used.';return}
+  var z=function(){return [0,0,0,0,0,0,0,0,0,0,0,0]};
+  items.push({id:Date.now(),name:n,sku:sk,unit:u,hasBox:true,cat:c,price:p,min:mn,ppb:ab,open:op,oy:Math.max(BASE,new Date().getFullYear()),om:new Date().getMonth(),binn:z(),bout:z(),inn:z(),out:z()});
+  saveItems();applyCells();buildCats();['an','as','ac','ap'].forEach(function(id){$(id).value=''});$('au').value='pc';$('ao').value='0';$('ab').value='1';renderStocks();render();
+};
+
+// ---------- Deliveries ----------
+function todayISO(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function renderDeliveryItems(selectId,selectedId){
+  var select=$(selectId),current=selectedId===undefined?select.value:String(selectedId);
+  select.innerHTML='<option value="">Choose an item</option>'+items.map(function(it){return '<option value="'+esc(it.id)+'">'+esc(it.name)+'</option>'}).join('');
+  if(items.some(function(it){return String(it.id)===current}))select.value=current;
+}
+function canManageDelivery(record){return me&& (me.role==='admin'||record.byUser===me.user)}
+function deliveryRecords(st){
+  var records=load('inv_deliveries_'+st,[]);
+  return Array.isArray(records)?records:[];
+}
+function renderDeliveries(){
+  if(!me||!PERM[me.role].includes('deliveries'))return;
+  var targetStore=$('deliveryStore').value;
+  if(!STORES[targetStore])targetStore='w1';
+  $('deliveryStore').value=targetStore;
+  $('deliveryDate').value=todayISO();
+  if(store!==targetStore)loadStore(targetStore);
+  renderDeliveryItems('deliveryItem');
+  var records=deliveryRecords(targetStore);
+  $('deliveryTable').innerHTML='<thead><tr><th>Date</th><th class="l">Item</th><th>Quantity</th><th class="l">Received by</th><th>Actions</th></tr></thead><tbody>'
+    +records.map(function(r){var actions=canManageDelivery(r)?'<button class="btn sm" data-edit-delivery="'+esc(r.id)+'">Edit</button> <button class="btn sm" data-delete-delivery="'+esc(r.id)+'">Delete</button>':'—';return '<tr><td>'+esc(r.date)+'</td><td class="l">'+esc(r.itemName)+'</td><td>'+num(r.quantity)+' '+esc(r.unit||'pc')+'</td><td class="l">'+esc(r.by)+'</td><td>'+actions+'</td></tr>'}).join('')
+    +'</tbody>';
+  if(!records.length)$('deliveryTable').innerHTML='<tbody><tr><td class="muted" colspan="5">No deliveries recorded for '+esc(STORES[targetStore])+'.</td></tr></tbody>';
+}
+$('deliveryStore').onchange=function(){
+  loadStore(this.value);$('deliveryErr').textContent='';$('deliveryStatus').textContent='';renderDeliveries();
+};
+$('deliveryForm').onsubmit=function(e){
+  e.preventDefault();
+  var err=$('deliveryErr');err.textContent='';$('deliveryStatus').textContent='';
+  if(!me||!PERM[me.role].includes('deliveries')){err.textContent='You are not allowed to record deliveries.';return}
+  var date=$('deliveryDate').value,today=todayISO(),targetStore=$('deliveryStore').value;
+  if(date!==today){err.textContent='Deliveries can only be recorded for today.';return}
+  if(!STORES[targetStore]){err.textContent='Choose a valid store.';return}
+  if(store!==targetStore)loadStore(targetStore);
+  var it=items.find(function(item){return String(item.id)===$('deliveryItem').value});
+  if(!it){err.textContent='Choose an item from the selected store.';return}
+  var quantity=Number($('deliveryQty').value);
+  if(!Number.isSafeInteger(quantity)||quantity<1){err.textContent='Enter a whole quantity of at least 1.';return}
+  var now=new Date(),year=now.getFullYear(),month=now.getMonth(),day=now.getDate();
+  if(year<BASE){err.textContent='The current year is outside the inventory date range.';return}
+  YEAR=Math.max(BASE,year);
+  var key=it.id+'|in|'+YEAR+'|'+month,arr=grid(it,'in',YEAR,month);
+  arr[day-1]=(arr[day-1]||0)+quantity;ov[key]=arr;save(K('cells'),ov);applyCells();
+  var records=load(K('deliveries'),[]);
+  if(!Array.isArray(records))records=[];
+  records.unshift({id:String(Date.now())+'-'+Math.random().toString(36).slice(2),date:date,itemId:it.id,itemName:it.name,unit:it.unit||'pc',quantity:quantity,by:me.name,byUser:me.user});
+  save(K('deliveries'),records);
+  $('deliveryQty').value='';
+  $('deliveryStatus').textContent=quantity+' '+(it.unit||'pc')+' of '+it.name+' added to '+STORES[targetStore]+' stock.';
+  render();renderDeliveries();
+};
+$('deliveryTable').onclick=function(e){
+  var edit=e.target.closest('[data-edit-delivery]'),remove=e.target.closest('[data-delete-delivery]');
+  if(!edit&&!remove)return;
+  var targetStore=$('deliveryStore').value,records=deliveryRecords(targetStore),id=(edit||remove).dataset.editDelivery||(edit||remove).dataset.deleteDelivery;
+  var index=records.findIndex(function(r){return String(r.id)===id}),record=records[index];
+  if(!record||!canManageDelivery(record))return;
+  if(edit){
+    if(!items.some(function(it){return String(it.id)===String(record.itemId)})){
+      $('deliveryErr').textContent='This item is no longer in the selected store. Ask an admin to restore the item before editing this delivery.';return;
+    }
+    $('editDeliveryId').value=String(record.id);$('editDeliveryStore').value=targetStore;
+    $('editDeliveryDate').textContent='Delivery date: '+record.date+' (date cannot be changed)';
+    renderDeliveryItems('editDeliveryItem',record.itemId);
+    $('editDeliveryQty').value=record.quantity;$('editDeliveryErr').textContent='';
+    $('editDeliveryDialog').showModal();$('editDeliveryQty').focus();return;
+  }
+  if(!window.confirm('Delete this delivery of '+record.itemName+'? Its quantity will also be removed from stock-in.'))return;
+  var oldItem=items.find(function(it){return String(it.id)===String(record.itemId)}),parts=/^(\d{4})-(\d{2})-(\d{2})$/.exec(record.date||'');
+  if(!oldItem||!parts){$('deliveryErr').textContent='Could not safely adjust stock for this delivery. Ask an admin to review it.';return}
+  var y=+parts[1],m=+parts[2]-1,d=+parts[3],validDate=new Date(y,m,d);
+  if(y<BASE||validDate.getFullYear()!==y||validDate.getMonth()!==m||validDate.getDate()!==d){$('deliveryErr').textContent='Could not safely adjust stock for this delivery date.';return}
+  var oldKey=oldItem.id+'|in|'+y+'|'+m,oldArr=grid(oldItem,'in',y,m),oldQty=Number(record.quantity);
+  if(!Number.isSafeInteger(oldQty)||oldQty<1||oldArr[d-1]<oldQty){$('deliveryErr').textContent='The stock-in total no longer matches this delivery. Ask an admin to review it.';return}
+  oldArr[d-1]-=oldQty;ov[oldKey]=oldArr;save(K('cells'),ov);applyCells();
+  records.splice(index,1);save(K('deliveries'),records);
+  $('deliveryStatus').textContent='Delivery deleted and its quantity removed from stock-in.';
+  render();renderDeliveries();
+};
+$('editDeliveryCancel').onclick=function(){$('editDeliveryDialog').close()};
+$('editDeliveryForm').onsubmit=function(e){
+  e.preventDefault();
+  var err=$('editDeliveryErr');err.textContent='';
+  var targetStore=$('editDeliveryStore').value;
+  if(!me||!PERM[me.role].includes('deliveries')||!STORES[targetStore]){err.textContent='You are not allowed to edit this delivery.';return}
+  if(store!==targetStore)loadStore(targetStore);
+  var records=deliveryRecords(targetStore),id=$('editDeliveryId').value;
+  var record=records.find(function(r){return String(r.id)===id});
+  if(!record||!canManageDelivery(record)){err.textContent='This delivery can no longer be edited.';return}
+  var newItem=items.find(function(it){return String(it.id)===$('editDeliveryItem').value});
+  var quantity=Number($('editDeliveryQty').value);
+  if(!newItem){err.textContent='Choose an item from the selected store.';return}
+  if(!Number.isSafeInteger(quantity)||quantity<1){err.textContent='Enter a whole quantity of at least 1.';return}
+  var oldItem=items.find(function(it){return String(it.id)===String(record.itemId)}),parts=/^(\d{4})-(\d{2})-(\d{2})$/.exec(record.date||'');
+  if(!oldItem||!parts){err.textContent='Could not safely adjust stock for this delivery.';return}
+  var y=+parts[1],m=+parts[2]-1,d=+parts[3],validDate=new Date(y,m,d);
+  if(y<BASE||validDate.getFullYear()!==y||validDate.getMonth()!==m||validDate.getDate()!==d){err.textContent='Could not safely adjust stock for this delivery date.';return}
+  var sameItem=String(oldItem.id)===String(newItem.id),oldKey=oldItem.id+'|in|'+y+'|'+m,oldArr=grid(oldItem,'in',y,m),oldQty=Number(record.quantity);
+  if(!Number.isSafeInteger(oldQty)||oldQty<1||oldArr[d-1]<oldQty){err.textContent='The stock-in total no longer matches this delivery. Ask an admin to review it.';return}
+  if(sameItem){
+    oldArr[d-1]+=quantity-oldQty;
+    if(oldArr[d-1]<0){err.textContent='The stock-in total would become negative.';return}
+    ov[oldKey]=oldArr;
+  }else{
+    var newKey=newItem.id+'|in|'+y+'|'+m,newArr=grid(newItem,'in',y,m);
+    oldArr[d-1]-=oldQty;newArr[d-1]=(newArr[d-1]||0)+quantity;
+    ov[oldKey]=oldArr;ov[newKey]=newArr;
+  }
+  save(K('cells'),ov);applyCells();
+  record.itemId=newItem.id;record.itemName=newItem.name;record.unit=newItem.unit||'pc';record.quantity=quantity;
+  save(K('deliveries'),records);
+  $('editDeliveryDialog').close();$('deliveryStatus').textContent='Delivery updated and stock-in adjusted.';
+  render();renderDeliveries();
+};
+
+// ---------- Users (admin only) ----------
+async function renderUsers(){
+  if(!me||me.role!=='admin')return;
+  var us=await getUsers();
+  $('utab').innerHTML='<thead><tr><th>Name</th><th class="l">Username</th><th class="l">Role</th><th>Actions</th></tr></thead><tbody>'
+    +us.map(function(u){return '<tr><td>'+esc(u.name)+'</td><td class="l">'+esc(u.user)+'</td><td class="l"><span class="tag">'+esc(u.role)+'</span></td><td><button class="btn sm" data-reset="'+esc(u.user)+'">Reset password</button>'+(u.user!==me.user?' <button class="btn sm" data-del="'+esc(u.user)+'">Remove</button>':'')+'</td></tr>'}).join('')+'</tbody>';
+}
+$('uadd').onclick=async function(){
+  var n=$('un').value.trim(),u=$('uu').value.trim().toLowerCase(),p=$('up').value,r=$('ur').value,e=$('uerr');e.textContent='';
+  if(!me||me.role!=='admin'){e.textContent='Only an admin can add accounts.';return}
+  if(!n||!u||!p){e.textContent='Fill in the name, username, and password.';return}
+  if(p.length<6){e.textContent='Password must be at least 6 characters.';return}
+  var us=await getUsers();
+  if(us.some(function(x){return x.user===u})){e.textContent='That username is already taken.';return}
+  us.push({user:u,name:n,role:r,h:await hash(p)});save('inv_users',us);
+  ['un','uu','up'].forEach(function(id){$(id).value=''});setPasswordVisibility('up',false);$('userStatus').textContent='';renderUsers();
+};
+$('utab').onclick=async function(e){
+  var reset=e.target.closest('[data-reset]');
+  if(reset){
+    if(!me||me.role!=='admin')return;
+    $('resetTarget').textContent=reset.dataset.reset;
+    $('resetPass').value='';$('resetConfirm').value='';setPasswordVisibility('resetPass',false);setPasswordVisibility('resetConfirm',false);$('resetErr').textContent='';$('userStatus').textContent='';
+    $('resetDialog').showModal();$('resetPass').focus();return;
+  }
+  var b=e.target.closest('[data-del]');if(!b||!me||me.role!=='admin')return;
+  if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Confirm remove';return}
+  save('inv_users',(await getUsers()).filter(function(x){return x.user!==b.dataset.del}));renderUsers();
+};
+$('resetCancel').onclick=function(){$('resetDialog').close()};
+$('resetForm').onsubmit=async function(e){
+  e.preventDefault();
+  var pass=$('resetPass').value,confirmPass=$('resetConfirm').value,err=$('resetErr');
+  err.textContent='';
+  if(pass.length<6){err.textContent='Password must be at least 6 characters.';return}
+  if(pass!==confirmPass){err.textContent='The passwords do not match.';return}
+  if(!me||me.role!=='admin'){err.textContent='Only an admin can reset passwords.';return}
+  var us=await getUsers(),target=us.find(function(u){return u.user===$('resetTarget').textContent});
+  if(!target){err.textContent='Account not found. Refresh the account list and try again.';return}
+  target.h=await hash(pass);save('inv_users',us);
+  $('resetDialog').close();$('resetPass').value='';$('resetConfirm').value='';setPasswordVisibility('resetPass',false);setPasswordVisibility('resetConfirm',false);
+  $('userStatus').textContent='Password reset for '+target.name+'. Give them the new password directly.';
+  renderUsers();
+};
+
+// ---------- Settings: backup and restore ----------
+function backupMsg(message){$('backupStatus').textContent=message}
+function invKeys(){
+  return Object.keys(mem).filter(function(key){return key.indexOf('inv_')===0});
+}
+function collectBackup(){
+  var data={};
+  invKeys().forEach(function(key){if(key!=='inv_session')data[key]=lsGet(key)});
+  return {app:'walk-in-inventory',version:1,created:new Date().toISOString(),data:data};
+}
+function downloadBackup(){
+  if(!me||me.role!=='admin'){backupMsg('Only an admin can back up data.');return}
+  try{
+    var d=new Date(),name='walk-in-backup-'+d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)+'.json';
+    var blob=new Blob([JSON.stringify(collectBackup(),null,1)],{type:'application/json'});
+    var url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url)},1000);
+    backupMsg('Backup downloaded as '+name+'.');
+  }catch(error){backupMsg('Backup failed: '+error.message)}
+}
+function restoreFrom(file){
+  if(!me||me.role!=='admin'){backupMsg('Only an admin can restore data.');return}
+  var reader=new FileReader();
+  reader.onload=function(){
+    var backup;
+    try{backup=JSON.parse(reader.result)}catch(error){backupMsg('That file is not valid JSON.');return}
+    if(!backup||backup.app!=='walk-in-inventory'||!backup.data||typeof backup.data!=='object'){
+      backupMsg('That file is not a Walk In inventory backup.');return;
+    }
+    var keys=Object.keys(backup.data).filter(function(key){
+      return key.indexOf('inv_')===0&&key!=='inv_session'&&typeof backup.data[key]==='string';
+    });
+    if(!keys.length){backupMsg('The backup file contains no inventory data.');return}
+    if(!window.confirm('Restore this backup? It will replace the accounts, stocks, items, and deliveries currently saved in this browser.'))return;
+    try{
+      invKeys().forEach(lsDel);
+      keys.forEach(function(key){lsSet(key,backup.data[key])});
+      lsSet('inv_ver','items-4');
+      flushDatabase().then(function(){
+        backupMsg('Backup restored. Reloading...');
+        setTimeout(function(){location.reload()},400);
+      },function(error){backupMsg('Restore failed: '+error.message)});
+    }catch(error){backupMsg('Restore failed: '+error.message)}
+  };
+  reader.onerror=function(){backupMsg('Could not read the selected backup file.')};
+  try{reader.readAsText(file)}catch(error){backupMsg('Could not open the selected file: '+error.message)}
+}
+$('backupData').onclick=downloadBackup;
+$('restoreBackup').onclick=function(){
+  if(!me||me.role!=='admin'){backupMsg('Only an admin can restore data.');return}
+  $('restoreFile').click();
+};
+$('restoreFile').onchange=function(){var file=this.files[0];this.value='';if(file)restoreFrom(file)};
+
+// ---------- Start ----------
+(async function(){
+  try{await initializeDatabase()}catch(error){reportRuntimeError('Could not start the local database: '+error.message);return}
+  var ver=lsGet('inv_ver');
+  if(ver!=='items-4'){ // Walk in 1 got its own item list: clear its old entries (Walk in 2 is kept if it already had this list)
+    var ks=['inv_items','inv_cells','inv_items_w1','inv_cells_w1'];if(ver!=='items-3')ks.push('inv_items_w2','inv_cells_w2');
+    ks.forEach(lsDel);lsSet('inv_ver','items-4');
+    await flushDatabase();
+  }
+  var us=await getUsers(),sn=load('inv_session',null),f=sn&&us.find(function(x){return x.user===sn.user});
+  if(!us.some(function(x){return x.role==='admin'})){canCreateAdmin=true;refreshAuth();show('front');return}
+  if(f){if(sn.store&&STORES[sn.store])store=sn.store;enter({user:f.user,name:f.name,role:f.role},true)}else show('front');
+})();
+</script>
+</body>
+</html>
