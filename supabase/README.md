@@ -27,7 +27,7 @@ The app remains local-only until each browser is connected to the same Supabase 
 
 4. Disable public email signups in Supabase Authentication settings. This app creates users through the protected admin function.
 5. On the device/browser that currently has the inventory data, connect the app to Supabase first. Then host the updated `inventory-management.html` on an HTTPS site so the same app URL can be opened on each phone or laptop.
-6. In Supabase **Project Settings → API Keys**, copy the **Project URL** and **Publishable key** (or legacy `anon` public key). On every device, open **Set up shared devices** and enter them. Never use a `service_role` or secret key in this form.
+6. In Supabase **Project Settings → API Keys**, copy the **Project URL** and **Publishable key** (or legacy `anon` public key). In the app, log in as an Admin and open **Dashboard → Settings → Shared device connection**. Enter the same values on each device. On a new browser with no local account yet, use the first-run local account setup once to reach Dashboard Settings; after connecting, log in with the shared account. Never use a `service_role` or secret key in this form.
 7. On the first device with the existing inventory data, use the initial setup screen to create the first Admin account. After confirming that account can log in, remove the one-time setup secret:
 
    ```powershell

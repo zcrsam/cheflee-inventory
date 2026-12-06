@@ -229,21 +229,8 @@ td.cat{background:var(--soft);font-weight:700;text-align:left;letter-spacing:.03
 <section id="front"><div class="pw landing">
   <div class="hero"><span class="eyebrow">LKG MART INVENTORY SYSTEM</span><h1 class="brand-logo hero-logo">LKG MART — Lee Korean Grocery</h1>
     <p>Simple inventory management for our Store.</p>
-    <div class="hr"><button class="btn pri" data-show="authv">Log in</button><button class="btn" id="cloudConfigOpen" type="button">Set up shared devices</button></div>
-    <p class="muted" id="cloudStatus" role="status" aria-live="polite"></p></div>
+    <div class="hr"><button class="btn pri" data-show="authv">Log in</button></div></div>
 </div></section>
-
-<dialog id="cloudConfigDialog" class="reset-dialog">
-  <form id="cloudConfigForm">
-    <h3>Shared device setup</h3>
-    <p class="muted">Enter the Supabase project URL and its public publishable/anon key. Set this up on each device. Never enter a service_role or secret key here.</p>
-    <label for="cloudUrl">Supabase project URL</label><input id="cloudUrl" type="url" placeholder="https://your-project.supabase.co" required>
-    <label for="cloudAnonKey">Public publishable/anon key</label><input id="cloudAnonKey" autocomplete="off" required>
-    <div class="err" id="cloudConfigError" role="alert"></div>
-    <div class="hr"><button class="btn" type="button" id="cloudConfigCancel">Cancel</button><button class="btn pri" type="submit">Save and connect</button></div>
-    <button class="btn" type="button" id="cloudConfigClear" style="width:100%;margin-top:8px">Use local-only mode on this device</button>
-  </form>
-</dialog>
 
 <section id="authv" class="hidden"><div class="pw">
   <div class="nav"><b class="logo brand-logo header-logo">LKG MART — Lee Korean Grocery</b><button class="btn" data-show="front">Back</button></div>
@@ -370,6 +357,16 @@ td.cat{background:var(--soft);font-weight:700;text-align:left;letter-spacing:.03
   <section class="view hidden" id="settings">
     <div class="head"><div><h2>Settings</h2><span class="muted">Manage account access and saved inventory data.</span></div></div>
     <div id="settingsAdminTools">
+      <div class="card"><h3>Shared device connection</h3>
+        <p class="muted">Connect this device to the shared Supabase accounts and inventory. Use the same project URL and public key on each device. Never enter a service_role or secret key here.</p>
+        <p class="muted" id="cloudStatus" role="status" aria-live="polite"></p>
+        <form id="cloudConfigForm">
+          <label for="cloudUrl">Supabase project URL</label><input id="cloudUrl" type="url" placeholder="https://your-project.supabase.co" required>
+          <label for="cloudAnonKey">Public publishable/anon key</label><input id="cloudAnonKey" autocomplete="off" required>
+          <div class="err" id="cloudConfigError" role="alert"></div>
+          <div class="hr"><button class="btn pri" type="submit">Save and connect</button><button class="btn" type="button" id="cloudConfigClear">Use local-only mode</button></div>
+        </form>
+      </div>
       <div class="card"><h3>Data backup and restore</h3><p class="muted" id="dataStorageNote">Data is stored in this browser on this computer. Save a copy or restore a previous inventory backup.</p>
         <div class="hr"><button class="btn" type="button" id="backupData">Backup data</button><button class="btn" type="button" id="restoreBackup">Restore backup</button><input type="file" id="restoreFile" accept=".json,application/json" class="hidden"></div>
         <p id="backupStatus" class="muted" role="status" aria-live="polite"></p>
@@ -2350,15 +2347,8 @@ function setCloudStatus(message){
     ?'Inventory is shared through Supabase. Backups contain inventory only; account profiles are managed separately in Supabase.'
     :'Data is stored in this browser on this computer. Save a copy or restore a previous inventory backup.';
 }
-function openCloudConfig(){
-  var config=getCloudConfig();
-  $('cloudUrl').value=config?config.url:'';
-  $('cloudAnonKey').value=config?config.anonKey:'';
-  $('cloudConfigError').textContent='';
-  $('cloudConfigDialog').showModal();
-}
-$('cloudConfigOpen').onclick=openCloudConfig;
-$('cloudConfigCancel').onclick=function(){$('cloudConfigDialog').close()};
+var savedCloudConfig=getCloudConfig();
+if(savedCloudConfig){$('cloudUrl').value=savedCloudConfig.url;$('cloudAnonKey').value=savedCloudConfig.anonKey}
 $('cloudConfigForm').onsubmit=function(event){
   event.preventDefault();
   var error=$('cloudConfigError'),url=$('cloudUrl').value.trim(),anonKey=$('cloudAnonKey').value.trim();
@@ -3190,7 +3180,7 @@ $('restoreFile').onchange=function(){var file=this.files[0];this.value='';if(fil
     }
     return;
   }
-  setCloudStatus('Local-only mode: accounts and inventory are saved on this device. Set up shared devices to sync them.');
+  setCloudStatus('Local-only mode: this device is not connected to shared accounts or inventory. Configure the cloud connection in Settings to sync across devices.');
   var us=await getUsers(),sn=load('inv_session',null),f=sn&&us.find(function(x){return x.user===sn.user});
   canCreateAdmin=us.length===0;refreshAuth();
   if(f){if(sn.store&&STORES[sn.store])store=sn.store;enter({user:f.user,name:f.name,role:f.role},true)}else show('front');
