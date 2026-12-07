@@ -50,9 +50,9 @@ tr[data-m]{cursor:pointer}
 .top{background:var(--surface);border-bottom:1px solid var(--line)}
 .topin{max-width:1100px;margin:0 auto;padding:10px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 .logo{font-size:20px;color:var(--brand)}
-.brand-logo{display:block;overflow:hidden;background-color:transparent;background-image:var(--brand-logo-light);background-position:center;background-repeat:no-repeat;background-size:183% auto;border-radius:4px;color:transparent!important;font-size:0!important;line-height:0;text-indent:-9999px;white-space:nowrap}
+.brand-logo{display:block;overflow:hidden;background-color:transparent;background-image:var(--brand-logo-light);background-position:center;background-repeat:no-repeat;background-size:125% auto;border-radius:4px;color:transparent!important;font-size:0!important;line-height:0;text-indent:-9999px;white-space:nowrap}
 .header-logo{width:220px;height:56px;flex:0 0 220px}
-.hero-logo{width:min(360px,85vw);height:92px;margin:0 auto 16px;background-size:135% auto}
+.hero-logo{width:min(360px,85vw);height:92px;margin:0 auto 16px;background-size:100% auto}
 #app .top .header-logo{background-image:var(--brand-logo-dark)}
 .topin nav{display:flex;gap:4px}
 .tab,.btn{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 14px;font-weight:500;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
@@ -242,6 +242,18 @@ td.cat{background:var(--soft);font-weight:700;text-align:left;letter-spacing:.03
     <button class="btn pri" id="lgo" style="width:100%">Log in</button>
     <button class="btn hidden" id="createAdminLink" type="button" style="width:100%;margin-top:8px">Create account</button>
     <p class="muted" id="lhint" style="font-size:13px">Use the login details provided by the administrator.</p>
+    <button class="btn hidden" id="toggleAdminRecovery" type="button" style="width:100%;margin-top:8px">Forgot Admin password?</button>
+    <form id="adminRecoveryForm" class="hidden" style="margin-top:12px">
+      <h3>Recover Admin password</h3>
+      <p class="muted">This resets the existing Admin account. A temporary recovery code from the Supabase project owner is required.</p>
+      <label for="recoveryUsername">Admin username</label><input id="recoveryUsername" autocomplete="username" required>
+      <label for="recoveryCode">Temporary recovery code</label><input id="recoveryCode" type="password" autocomplete="off" required>
+      <label for="recoveryPassword">New password (at least 8 characters)</label><input id="recoveryPassword" type="password" minlength="8" autocomplete="new-password" required>
+      <label for="recoveryConfirm">Confirm new password</label><input id="recoveryConfirm" type="password" minlength="8" autocomplete="new-password" required>
+      <div class="err" id="adminRecoveryError" role="alert"></div>
+      <button class="btn pri" type="submit" style="width:100%">Reset Admin password</button>
+    </form>
+    <p class="muted" id="adminRecoveryStatus" role="status" aria-live="polite"></p>
   </div>
 </div></section>
 
@@ -321,6 +333,12 @@ td.cat{background:var(--soft);font-weight:700;text-align:left;letter-spacing:.03
         <div class="hr"><button class="btn" type="button" id="editDeliveryCancel">Cancel</button><button class="btn pri" type="submit">Save changes</button></div>
       </form>
     </dialog>
+  </section>
+  <section class="view hidden" id="activity">
+    <div class="head"><div><h2>Activity log</h2><span class="muted">Recent inventory changes and the account that made them.</span></div>
+      <button class="btn sm" type="button" id="refreshActivity">Refresh</button></div>
+    <div class="card"><p class="muted" id="activityStatus" role="status" aria-live="polite"></p>
+      <div class="tbl"><table id="activityTable"></table></div></div>
   </section>
   <section class="view hidden" id="stocks">
     <div class="head">
@@ -2330,8 +2348,8 @@ function render(){
   $('cats').innerHTML = Object.keys(cats).map(function(k){return '<div class="bar"><span>'+esc(k)+'</span><i style="width:'+(cats[k]/cm*100)+'%"></i><b>'+num(cats[k])+'</b></div>'}).join('') || '<p class="muted">No items yet.</p>';
 }
 // ---------- Roles, login, daily stocks ----------
-var PERM={admin:['dash','stocks','deliveries','settings','pick'],cashier:['stocks','deliveries','settings','pick']};
-var LBL={dash:'Dashboard',stocks:'Stocks',deliveries:'Deliveries',settings:'Settings',pick:'Stores'};
+var PERM={admin:['dash','stocks','deliveries','activity','settings','pick'],cashier:['stocks','deliveries','settings','pick']};
+var LBL={dash:'Dashboard',stocks:'Stocks',deliveries:'Deliveries',activity:'Activity log',settings:'Settings',pick:'Stores'};
 var mem={}, inventoryDb=null, databaseReady=false, pendingDbWrites=[], me=null, ov={}, smonth=new Date().getMonth(), smode='out', loginRole='admin', curView='dash', canCreateAdmin=false;
 var cloudClient=null, cloudMode=false, cloudBackendReady=false, cloudReady=false, cloudUserId=null, cloudWriteChains={}, cloudConfigKey='lkg_supabase_config';
 $('lgo').onclick=loginSafely;
@@ -2412,6 +2430,30 @@ async function syncCloudState(userId){
   }
   await flushDatabase();
   cloudReady=true;
+}
+function recordActivity(event){
+  if(cloudMode){
+    if(!cloudReady||!cloudClient||!cloudUserId)return Promise.reject(new Error('The shared database is not ready.'));
+    return cloudClient.from('activity_logs').insert(event).then(function(result){
+      if(result.error)throw result.error;
+    });
+  }
+  var records=load('local_activity_log',[]);
+  if(!Array.isArray(records))records=[];
+  records.unshift(Object.assign({},event,{
+    id:String(Date.now())+'-'+Math.random().toString(36).slice(2),
+    actor_username:me.user,
+    actor_name:me.name,
+    actor_role:me.role,
+    created_at:new Date().toISOString()
+  }));
+  save('local_activity_log',records.slice(0,500));
+  return Promise.resolve();
+}
+function queueActivity(event){
+  recordActivity(event).then(null,function(error){
+    reportRuntimeError('The inventory change was saved, but its activity log could not be recorded: '+error.message);
+  });
 }
 function queueCloudWrite(key,value,remove){
   if(!cloudReady||!cloudClient||!cloudUserId||!cloudStateKeyAllowed(key))return;
@@ -2686,13 +2728,13 @@ function go(v){
   var allowed=PERM[me.role]||[];if(!allowed.length){show('restricted');return}
   if(allowed.indexOf(v)<0)v=allowed[0];
   curView=v;
-  ['dash','stocks','deliveries','settings','pick'].forEach(function(x){$(x).classList.toggle('hidden',x!==v)});
+  ['dash','stocks','deliveries','activity','settings','pick'].forEach(function(x){$(x).classList.toggle('hidden',x!==v)});
   $('head').classList.toggle('hidden',v!=='dash');
   $('vt').textContent='Dashboard · '+STORES[store];
   $('storeseg').classList.toggle('hidden',me.role!=='admin'||v==='settings'||v==='deliveries');
   $('settingsAdminTools').classList.toggle('hidden',me.role!=='admin');
   $('tabs').querySelectorAll('.tab').forEach(function(b){b.setAttribute('aria-current',String(b.dataset.v===v))});
-  if(v==='stocks')renderStocks();if(v==='deliveries'){$('deliveryStore').value=store;renderDeliveries()}if(v==='settings'&&me.role==='admin')renderUsers();
+  if(v==='stocks')renderStocks();if(v==='deliveries'){$('deliveryStore').value=store;renderDeliveries()}if(v==='activity'&&me.role==='admin')renderActivity();if(v==='settings'&&me.role==='admin')renderUsers();
   try{var h='#'+(v==='dash'?'dashboard':v);if(location.hash!==h)location.hash=h}catch(e){}
   window.scrollTo(0,0);
 }
@@ -2710,6 +2752,13 @@ function refreshAuth(){
   var R=loginRole==='admin'?'Admin':'Cashier';
   document.querySelectorAll('.auth [data-role]').forEach(function(b){b.setAttribute('aria-current',String(b.dataset.role===loginRole))});
   $('createAdminLink').classList.toggle('hidden',!canCreateAdmin);
+  var recoveryAvailable=cloudMode&&cloudBackendReady&&loginRole==='admin'&&!canCreateAdmin;
+  $('toggleAdminRecovery').classList.toggle('hidden',!recoveryAvailable);
+  if(!recoveryAvailable){
+    $('adminRecoveryForm').classList.add('hidden');
+    $('adminRecoveryForm').reset();
+    $('adminRecoveryError').textContent='';$('adminRecoveryStatus').textContent='';
+  }
   $('ltitle').textContent=R+' log in';
   $('lgo').textContent='Log in';
   $('lhint').textContent=cloudMode?'Use the shared username and password provided by the administrator.':'Use the login details provided by the administrator.';
@@ -2718,6 +2767,28 @@ function refreshAuth(){
   $('setupDescription').textContent=cloudMode?'Create the first shared Admin account. After setup, only an Admin can add accounts.':'Create a new account. Choose Admin or Cashier.';
   $('lp').autocomplete='current-password';$('lerr').textContent='';
 }
+ $('toggleAdminRecovery').onclick=function(){
+  $('adminRecoveryForm').classList.toggle('hidden');
+  $('adminRecoveryError').textContent='';$('adminRecoveryStatus').textContent='';
+ };
+ $('adminRecoveryForm').onsubmit=async function(e){
+  e.preventDefault();
+  var error=$('adminRecoveryError'),status=$('adminRecoveryStatus');
+  error.textContent='';status.textContent='';
+  if(!cloudMode||!cloudBackendReady||canCreateAdmin){error.textContent='Admin recovery is unavailable. Check the shared Supabase connection.';return}
+  var username=$('recoveryUsername').value.trim().toLowerCase(),token=$('recoveryCode').value,password=$('recoveryPassword').value;
+  if(!/^[a-z0-9._-]{3,}$/.test(username)){error.textContent='Enter the Admin username.';return}
+  if(!token){error.textContent='Enter the temporary recovery code.';return}
+  if(password.length<8){error.textContent='New password must be at least 8 characters.';return}
+  if(password!==$('recoveryConfirm').value){error.textContent='The passwords do not match.';return}
+  var submit=this.querySelector('[type="submit"]');submit.disabled=true;
+  try{
+    await invokeCloudFunction({action:'recover-admin',recoveryToken:token,username:username,password:password});
+    this.reset();this.classList.add('hidden');
+    status.textContent='Password reset. Log in with your existing username and new password. Remove ADMIN_RECOVERY_TOKEN from Supabase now.';
+  }catch(exception){error.textContent=exception.message||'Could not reset the Admin password.'}
+  finally{submit.disabled=false}
+ };
 function setRole(r){loginRole=r;refreshAuth()}
 async function login(){
   var user=$('lu').value.trim().toLowerCase(),pass=$('lp').value,e=$('lerr');e.textContent='';
@@ -2887,11 +2958,13 @@ $('stab').onchange=function(e){
     err.textContent='Not enough stock for “'+it.name+'” on '+M[bad[1]]+' '+bad[2]+', '+bad[0]+'. Add stock in first, or enter a smaller number.';return;
   }
   save(K('cells'),ov);sums();render();
+  if(before!==v)queueActivity({action:'stock_entry_updated',store_key:store,item_id:String(it.id),item_name:it.name,item_unit:it.unit||'pc',entry_type:type,quantity_before:before,quantity_after:v,activity_date:YEAR+'-'+('0'+(m+1)).slice(-2)+'-'+('0'+d).slice(-2)});
 };
 $('stab').onclick=function(e){
   var b=e.target.closest('[data-delitem]');if(!b||me.role!=='admin')return;
   if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Confirm remove';return}
-  var id=+b.dataset.delitem;items=items.filter(function(i){return i.id!==id});
+  var id=+b.dataset.delitem,removed=items.find(function(i){return i.id===id});items=items.filter(function(i){return i.id!==id});
+  if(removed)queueActivity({action:'item_removed',store_key:store,item_id:String(removed.id),item_name:removed.name,item_unit:removed.unit||'pc',activity_date:todayISO()});
   Object.keys(ov).forEach(function(k){if(k.split('|')[0]===String(id))delete ov[k]});
   save(K('cells'),ov);saveItems();buildCats();renderStocks();render();
 };
@@ -2901,7 +2974,9 @@ $('aadd').onclick=function(){
   if(isNaN(p)||p<0||isNaN(mn)||mn<0||isNaN(op)||op<0){e.textContent='Enter a valid price, alert level, and opening stock.';return}
   if(items.some(function(i){return i.sku.toLowerCase()===sk.toLowerCase()})){e.textContent='That SKU is already used.';return}
   var z=function(){return [0,0,0,0,0,0,0,0,0,0,0,0]};
-  items.push({id:Date.now(),name:n,sku:sk,unit:u,hasBox:true,cat:c,price:p,min:mn,ppb:ab,open:op,oy:Math.max(BASE,new Date().getFullYear()),om:new Date().getMonth(),binn:z(),bout:z(),inn:z(),out:z()});
+  var newItem={id:Date.now(),name:n,sku:sk,unit:u,hasBox:true,cat:c,price:p,min:mn,ppb:ab,open:op,oy:Math.max(BASE,new Date().getFullYear()),om:new Date().getMonth(),binn:z(),bout:z(),inn:z(),out:z()};
+  items.push(newItem);
+  queueActivity({action:'item_added',store_key:store,item_id:String(newItem.id),item_name:newItem.name,item_unit:newItem.unit,quantity_before:0,quantity_after:op,activity_date:todayISO()});
   saveItems();applyCells();buildCats();['an','as','ac','ap'].forEach(function(id){$(id).value=''});$('au').value='pc';$('ao').value='0';$('ab').value='1';renderStocks();render();
 };
 
@@ -2955,6 +3030,7 @@ $('deliveryForm').onsubmit=function(e){
   if(!Array.isArray(records))records=[];
   records.unshift({id:String(Date.now())+'-'+Math.random().toString(36).slice(2),date:date,itemId:it.id,itemName:it.name,unit:it.unit||'pc',quantity:quantity,by:me.name,byUser:me.user});
   save(K('deliveries'),records);
+  queueActivity({action:'delivery_added',store_key:targetStore,item_id:String(it.id),item_name:it.name,item_unit:it.unit||'pc',entry_type:'in',quantity_before:0,quantity_after:quantity,activity_date:date});
   $('deliveryQty').value='';
   $('deliveryStatus').textContent=quantity+' '+(it.unit||'pc')+' of '+it.name+' added to '+STORES[targetStore]+' stock.';
   render();renderDeliveries();
@@ -2984,6 +3060,7 @@ $('deliveryTable').onclick=function(e){
   if(!Number.isSafeInteger(oldQty)||oldQty<1||oldArr[d-1]<oldQty){$('deliveryErr').textContent='The stock-in total no longer matches this delivery. Ask an admin to review it.';return}
   oldArr[d-1]-=oldQty;ov[oldKey]=oldArr;save(K('cells'),ov);applyCells();
   records.splice(index,1);save(K('deliveries'),records);
+  queueActivity({action:'delivery_deleted',store_key:targetStore,item_id:String(oldItem.id),item_name:oldItem.name,item_unit:oldItem.unit||'pc',entry_type:'in',quantity_before:oldQty,quantity_after:0,activity_date:record.date});
   $('deliveryStatus').textContent='Delivery deleted and its quantity removed from stock-in.';
   render();renderDeliveries();
 };
@@ -3019,9 +3096,52 @@ $('editDeliveryForm').onsubmit=function(e){
   save(K('cells'),ov);applyCells();
   record.itemId=newItem.id;record.itemName=newItem.name;record.unit=newItem.unit||'pc';record.quantity=quantity;
   save(K('deliveries'),records);
+  queueActivity({action:'delivery_edited',store_key:targetStore,item_id:String(newItem.id),item_name:newItem.name,item_unit:newItem.unit||'pc',entry_type:'in',quantity_before:oldQty,quantity_after:quantity,activity_date:record.date,details:String(oldItem.id)===String(newItem.id)?null:'Item changed from '+oldItem.name});
   $('editDeliveryDialog').close();$('deliveryStatus').textContent='Delivery updated and stock-in adjusted.';
   render();renderDeliveries();
 };
+
+function renderActivity(){
+  if(!me||me.role!=='admin')return;
+  $('activityStatus').textContent='Loading activity...';
+  var result;
+  if(cloudMode){
+    result=cloudClient.from('activity_logs')
+      .select('actor_username,actor_name,actor_role,action,store_key,item_name,item_unit,entry_type,quantity_before,quantity_after,activity_date,details,created_at')
+      .order('created_at',{ascending:false})
+      .limit(200)
+      .then(function(response){
+        if(response.error)throw response.error;
+        return response.data||[];
+      });
+  }else{
+    result=Promise.resolve(load('local_activity_log',[]));
+  }
+  result.then(function(records){
+    if(!records.length){
+      $('activityTable').innerHTML='<tbody><tr><td class="muted">No activity recorded yet.</td></tr></tbody>';
+      $('activityStatus').textContent=cloudMode?'Showing the latest 200 shared activity records.':'Showing activity recorded on this device.';
+      return;
+    }
+    var labels={stock_entry_updated:'Stock entry updated',delivery_added:'Delivery added',delivery_edited:'Delivery edited',delivery_deleted:'Delivery deleted',item_added:'Item added',item_removed:'Item removed'};
+    $('activityTable').innerHTML='<thead><tr><th>Date and time</th><th class="l">User</th><th>Role</th><th class="l">Action</th><th class="l">Store</th><th class="l">Item</th><th class="l">Details</th></tr></thead><tbody>'
+      +records.map(function(record){
+        var date=new Date(record.created_at||record.createdAt),dateText=isNaN(date.getTime())?'—':date.toLocaleString();
+        var user=(record.actor_name||record.actorName||'Unknown user')+' ('+(record.actor_username||record.actorUsername||'—')+')';
+        var quantity=record.quantity_after===null||record.quantity_after===undefined?'—':num(record.quantity_before||0)+' → '+num(record.quantity_after)+' '+(record.item_unit||'pc');
+        var detail=record.entry_type?('Stock '+(record.entry_type==='in'?'in':'out')+' · '):'';
+        detail+=quantity;
+        if(record.activity_date)detail+=' · '+record.activity_date;
+        if(record.details)detail+=' · '+record.details;
+        return '<tr><td>'+esc(dateText)+'</td><td class="l">'+esc(user)+'</td><td>'+esc(record.actor_role||record.actorRole||'—')+'</td><td class="l">'+esc(labels[record.action]||record.action||'Activity')+'</td><td class="l">'+esc(STORES[record.store_key]||record.store_key||'—')+'</td><td class="l">'+esc(record.item_name||record.itemName||'—')+'</td><td class="l">'+esc(detail)+'</td></tr>';
+      }).join('')+'</tbody>';
+    $('activityStatus').textContent=cloudMode?'Showing the latest 200 shared activity records.':'Showing activity recorded on this device.';
+  },function(error){
+    $('activityTable').innerHTML='';
+    $('activityStatus').textContent='Could not load activity log: '+error.message;
+  });
+}
+$('refreshActivity').onclick=renderActivity;
 
 // ---------- Users (admin only) ----------
 async function renderUsers(){

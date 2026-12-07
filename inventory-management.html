@@ -242,6 +242,18 @@ td.cat{background:var(--soft);font-weight:700;text-align:left;letter-spacing:.03
     <button class="btn pri" id="lgo" style="width:100%">Log in</button>
     <button class="btn hidden" id="createAdminLink" type="button" style="width:100%;margin-top:8px">Create account</button>
     <p class="muted" id="lhint" style="font-size:13px">Use the login details provided by the administrator.</p>
+    <button class="btn hidden" id="toggleAdminRecovery" type="button" style="width:100%;margin-top:8px">Forgot Admin password?</button>
+    <form id="adminRecoveryForm" class="hidden" style="margin-top:12px">
+      <h3>Recover Admin password</h3>
+      <p class="muted">This resets the existing Admin account. A temporary recovery code from the Supabase project owner is required.</p>
+      <label for="recoveryUsername">Admin username</label><input id="recoveryUsername" autocomplete="username" required>
+      <label for="recoveryCode">Temporary recovery code</label><input id="recoveryCode" type="password" autocomplete="off" required>
+      <label for="recoveryPassword">New password (at least 8 characters)</label><input id="recoveryPassword" type="password" minlength="8" autocomplete="new-password" required>
+      <label for="recoveryConfirm">Confirm new password</label><input id="recoveryConfirm" type="password" minlength="8" autocomplete="new-password" required>
+      <div class="err" id="adminRecoveryError" role="alert"></div>
+      <button class="btn pri" type="submit" style="width:100%">Reset Admin password</button>
+    </form>
+    <p class="muted" id="adminRecoveryStatus" role="status" aria-live="polite"></p>
   </div>
 </div></section>
 
@@ -2710,6 +2722,13 @@ function refreshAuth(){
   var R=loginRole==='admin'?'Admin':'Cashier';
   document.querySelectorAll('.auth [data-role]').forEach(function(b){b.setAttribute('aria-current',String(b.dataset.role===loginRole))});
   $('createAdminLink').classList.toggle('hidden',!canCreateAdmin);
+  var recoveryAvailable=cloudMode&&cloudBackendReady&&loginRole==='admin'&&!canCreateAdmin;
+  $('toggleAdminRecovery').classList.toggle('hidden',!recoveryAvailable);
+  if(!recoveryAvailable){
+    $('adminRecoveryForm').classList.add('hidden');
+    $('adminRecoveryForm').reset();
+    $('adminRecoveryError').textContent='';$('adminRecoveryStatus').textContent='';
+  }
   $('ltitle').textContent=R+' log in';
   $('lgo').textContent='Log in';
   $('lhint').textContent=cloudMode?'Use the shared username and password provided by the administrator.':'Use the login details provided by the administrator.';
@@ -2718,6 +2737,28 @@ function refreshAuth(){
   $('setupDescription').textContent=cloudMode?'Create the first shared Admin account. After setup, only an Admin can add accounts.':'Create a new account. Choose Admin or Cashier.';
   $('lp').autocomplete='current-password';$('lerr').textContent='';
 }
+ $('toggleAdminRecovery').onclick=function(){
+  $('adminRecoveryForm').classList.toggle('hidden');
+  $('adminRecoveryError').textContent='';$('adminRecoveryStatus').textContent='';
+ };
+ $('adminRecoveryForm').onsubmit=async function(e){
+  e.preventDefault();
+  var error=$('adminRecoveryError'),status=$('adminRecoveryStatus');
+  error.textContent='';status.textContent='';
+  if(!cloudMode||!cloudBackendReady||canCreateAdmin){error.textContent='Admin recovery is unavailable. Check the shared Supabase connection.';return}
+  var username=$('recoveryUsername').value.trim().toLowerCase(),token=$('recoveryCode').value,password=$('recoveryPassword').value;
+  if(!/^[a-z0-9._-]{3,}$/.test(username)){error.textContent='Enter the Admin username.';return}
+  if(!token){error.textContent='Enter the temporary recovery code.';return}
+  if(password.length<8){error.textContent='New password must be at least 8 characters.';return}
+  if(password!==$('recoveryConfirm').value){error.textContent='The passwords do not match.';return}
+  var submit=this.querySelector('[type="submit"]');submit.disabled=true;
+  try{
+    await invokeCloudFunction({action:'recover-admin',recoveryToken:token,username:username,password:password});
+    this.reset();this.classList.add('hidden');
+    status.textContent='Password reset. Log in with your existing username and new password. Remove ADMIN_RECOVERY_TOKEN from Supabase now.';
+  }catch(exception){error.textContent=exception.message||'Could not reset the Admin password.'}
+  finally{submit.disabled=false}
+ };
 function setRole(r){loginRole=r;refreshAuth()}
 async function login(){
   var user=$('lu').value.trim().toLowerCase(),pass=$('lp').value,e=$('lerr');e.textContent='';

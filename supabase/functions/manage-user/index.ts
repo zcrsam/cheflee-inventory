@@ -9,6 +9,7 @@ const corsHeaders = {
 const supabaseUrl = Deno.env.get("SUPABASE_URL");
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 const bootstrapToken = Deno.env.get("BOOTSTRAP_TOKEN");
+const adminRecoveryToken = Deno.env.get("ADMIN_RECOVERY_TOKEN");
 
 if (!supabaseUrl || !serviceRoleKey) {
   throw new Error("Missing Supabase function environment configuration.");
@@ -104,6 +105,35 @@ Deno.serve(async (request) => {
   try {
     const body = await request.json();
     if (!body || typeof body !== "object") throw new RequestError(400, "Invalid request.");
+
+    if (body.action === "recover-admin") {
+      if (!adminRecoveryToken) throw new RequestError(503, "Admin recovery is not configured by the project owner.");
+      const suppliedToken = typeof body.recoveryToken === "string" ? body.recoveryToken : "";
+      if (!sameSecret(suppliedToken, adminRecoveryToken)) throw new RequestError(403, "The recovery code is incorrect.");
+
+      const username = normalizeUsername(body.username);
+      const password = typeof body.password === "string" ? body.password : "";
+      if (password.length < 8) throw new RequestError(400, "Password must be at least 8 characters.");
+
+      const { count: adminCount, error: adminCountError } = await adminClient
+        .from("user_profiles")
+        .select("id", { count: "exact", head: true })
+        .eq("role", "admin");
+      if (adminCountError) throw new RequestError(500, "Could not check administrator accounts.");
+      if (adminCount !== 1) throw new RequestError(409, "This recovery option is only available when exactly one Admin account exists.");
+
+      const { data: profile, error: profileError } = await adminClient
+        .from("user_profiles")
+        .select("id")
+        .eq("username", username)
+        .eq("role", "admin")
+        .maybeSingle();
+      if (profileError || !profile) throw new RequestError(404, "Admin account not found. Check the username.");
+
+      const { error: updateError } = await adminClient.auth.admin.updateUserById(profile.id, { password });
+      if (updateError) throw new RequestError(500, "Could not reset the Admin password.");
+      return respond({ success: true });
+    }
 
     if (body.action === "bootstrap") {
       if (!bootstrapToken) throw new RequestError(503, "Initial setup is not configured by the administrator.");

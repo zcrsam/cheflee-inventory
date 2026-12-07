@@ -22,8 +22,38 @@ create table if not exists public.app_state (
   updated_by uuid not null references auth.users(id)
 );
 
+create table if not exists public.activity_logs (
+  id bigint generated always as identity primary key,
+  actor_id uuid references auth.users(id) on delete set null,
+  actor_username text not null,
+  actor_name text not null,
+  actor_role text not null check (actor_role in ('admin', 'cashier')),
+  action text not null check (action in (
+    'stock_entry_updated',
+    'delivery_added',
+    'delivery_edited',
+    'delivery_deleted',
+    'item_added',
+    'item_removed'
+  )),
+  store_key text not null,
+  item_id text,
+  item_name text not null,
+  item_unit text not null default 'pc',
+  entry_type text check (entry_type in ('in', 'out')),
+  quantity_before integer check (quantity_before is null or quantity_before >= 0),
+  quantity_after integer check (quantity_after is null or quantity_after >= 0),
+  activity_date date not null,
+  details text,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists activity_logs_created_at_idx
+  on public.activity_logs (created_at desc);
+
 alter table public.user_profiles enable row level security;
 alter table public.app_state enable row level security;
+alter table public.activity_logs enable row level security;
 
 create or replace function public.is_inventory_admin()
 returns boolean
@@ -53,6 +83,34 @@ revoke all on function public.is_inventory_admin() from public;
 grant execute on function public.is_inventory_admin() to authenticated;
 revoke all on function public.needs_initial_setup() from public;
 grant execute on function public.needs_initial_setup() to anon, authenticated;
+
+create or replace function public.stamp_inventory_activity_actor()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  select username, full_name, role
+    into new.actor_username, new.actor_name, new.actor_role
+    from public.user_profiles
+    where id = auth.uid();
+
+  if not found then
+    raise exception 'An inventory account is required to record activity.';
+  end if;
+
+  new.actor_id := auth.uid();
+  return new;
+end;
+$$;
+
+revoke all on function public.stamp_inventory_activity_actor() from public;
+
+drop trigger if exists activity_logs_stamp_actor on public.activity_logs;
+create trigger activity_logs_stamp_actor
+  before insert on public.activity_logs
+  for each row execute function public.stamp_inventory_activity_actor();
 
 drop policy if exists "Users can read their own profile or admins can read all" on public.user_profiles;
 create policy "Users can read their own profile or admins can read all"
@@ -90,5 +148,21 @@ create policy "Authenticated users can delete shared inventory"
   to authenticated
   using (auth.uid() is not null);
 
+drop policy if exists "Admins can read activity logs" on public.activity_logs;
+create policy "Admins can read activity logs"
+  on public.activity_logs
+  for select
+  to authenticated
+  using (public.is_inventory_admin());
+
+drop policy if exists "Authenticated users can record their activity" on public.activity_logs;
+create policy "Authenticated users can record their activity"
+  on public.activity_logs
+  for insert
+  to authenticated
+  with check (actor_id = auth.uid());
+
 grant select on public.user_profiles to authenticated;
 grant select, insert, update, delete on public.app_state to authenticated;
+revoke all on public.activity_logs from anon, authenticated, public;
+grant select, insert on public.activity_logs to authenticated;
