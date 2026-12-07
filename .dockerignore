@@ -1,0 +1,8 @@
+**/node_modules
+frontend/dist
+backend/vendor
+backend/.env
+backend/storage/logs/*.log
+backend/bootstrap/cache/*.php
+.git
+.DS_Store

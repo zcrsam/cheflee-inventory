@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: lkg-inventory
+    runtime: docker
+    plan: free
+    healthCheckPath: /up
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        generateValue: true
+      - key: DB_CONNECTION
+        value: mysql
+      - key: DB_PORT
+        value: "3306"
+      # Fill these in the Render dashboard (Render has no managed MySQL —
+      # use an external provider such as Aiven, or any reachable MySQL host):
+      - key: DB_HOST
+      - key: DB_DATABASE
+      - key: DB_USERNAME
+      - key: DB_PASSWORD
