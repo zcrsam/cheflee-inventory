@@ -1,0 +1,11 @@
+{
+  "name": "lkg-inventory",
+  "private": true,
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "mysql2": "^3.14.0"
+  }
+}

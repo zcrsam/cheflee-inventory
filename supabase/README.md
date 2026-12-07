@@ -1,5 +1,10 @@
 # Shared accounts and inventory
 
+> **Legacy Supabase setup:** The current app uses MySQL through the Vercel API.
+> Do not use these instructions to configure a new deployment; follow
+> [`MYSQL_SETUP.md`](../MYSQL_SETUP.md) instead. Keep this folder only as a
+> reference while verifying the MySQL migration and preserving the old data.
+
 The app remains local-only until each browser is connected to the same Supabase project. Once connected, user accounts and inventory state are shared. Accounts are created by an admin, and the account list records the creator and creation time.
 
 ## Set up the Supabase project

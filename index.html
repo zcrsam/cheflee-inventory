@@ -245,7 +245,7 @@ td.cat{background:var(--soft);font-weight:700;text-align:left;letter-spacing:.03
     <button class="btn hidden" id="toggleAdminRecovery" type="button" style="width:100%;margin-top:8px">Forgot Admin password?</button>
     <form id="adminRecoveryForm" class="hidden" style="margin-top:12px">
       <h3>Recover Admin password</h3>
-      <p class="muted">This resets the existing Admin account. A temporary recovery code from the Supabase project owner is required.</p>
+      <p class="muted">This resets the existing Admin account. A temporary recovery code from the website administrator is required.</p>
       <label for="recoveryUsername">Admin username</label><input id="recoveryUsername" autocomplete="username" required>
       <label for="recoveryCode">Temporary recovery code</label><input id="recoveryCode" type="password" autocomplete="off" required>
       <label for="recoveryPassword">New password (at least 8 characters)</label><input id="recoveryPassword" type="password" minlength="8" autocomplete="new-password" required>
@@ -267,7 +267,7 @@ td.cat{background:var(--soft);font-weight:700;text-align:left;letter-spacing:.03
       <label for="setupPass">Password (at least 8 characters)</label><div class="password-field"><input id="setupPass" type="password" minlength="8" autocomplete="new-password" required><button class="btn sm password-toggle" type="button" data-password-toggle="setupPass" aria-controls="setupPass" aria-label="Show password" aria-pressed="false">Show</button></div>
       <label for="setupConfirm">Confirm password</label><div class="password-field"><input id="setupConfirm" type="password" minlength="8" autocomplete="new-password" required><button class="btn sm password-toggle" type="button" data-password-toggle="setupConfirm" aria-controls="setupConfirm" aria-label="Show password" aria-pressed="false">Show</button></div>
       <div id="setupRoleRow"><label for="setupRole">Role</label><select id="setupRole" style="width:100%"><option value="admin">Admin</option><option value="cashier">Cashier</option></select></div>
-      <div id="setupTokenField" class="hidden"><label for="setupToken">Initial setup code</label><input id="setupToken" type="password" autocomplete="off"><small class="muted">The administrator must set this code in the Supabase function secrets before creating the first shared account.</small></div>
+      <div id="setupTokenField" class="hidden"><label for="setupToken">Initial setup code</label><input id="setupToken" type="password" autocomplete="off"><small class="muted">The administrator must set BOOTSTRAP_TOKEN in the website hosting settings before creating the first shared account.</small></div>
       <div class="err" id="setupErr" role="alert"></div>
       <button class="btn pri" type="submit" style="width:100%">Create account</button>
       <button class="btn" type="button" data-show="authv" style="width:100%;margin-top:8px">Back to log in</button>
@@ -375,15 +375,9 @@ td.cat{background:var(--soft);font-weight:700;text-align:left;letter-spacing:.03
   <section class="view hidden" id="settings">
     <div class="head"><div><h2>Settings</h2><span class="muted">Manage account access and saved inventory data.</span></div></div>
     <div id="settingsAdminTools">
-      <div class="card"><h3>Shared device connection</h3>
-        <p class="muted">Connect this device to the shared Supabase accounts and inventory. Use the same project URL and public key on each device. Never enter a service_role or secret key here.</p>
-        <p class="muted" id="cloudStatus" role="status" aria-live="polite"></p>
-        <form id="cloudConfigForm">
-          <label for="cloudUrl">Supabase project URL</label><input id="cloudUrl" type="url" placeholder="https://your-project.supabase.co" required>
-          <label for="cloudAnonKey">Public publishable/anon key</label><input id="cloudAnonKey" autocomplete="off" required>
-          <div class="err" id="cloudConfigError" role="alert"></div>
-          <div class="hr"><button class="btn pri" type="submit">Save and connect</button><button class="btn" type="button" id="cloudConfigClear">Use local-only mode</button></div>
-        </form>
+      <div class="card"><h3>Shared database</h3>
+        <p class="muted">Accounts and inventory are shared through the protected MySQL service. No database password belongs in this browser.</p>
+        <p class="muted" id="serverStatus" role="status" aria-live="polite"></p>
       </div>
       <div class="card"><h3>Data backup and restore</h3><p class="muted" id="dataStorageNote">Data is stored in this browser on this computer. Save a copy or restore a previous inventory backup.</p>
         <div class="hr"><button class="btn" type="button" id="backupData">Backup data</button><button class="btn" type="button" id="restoreBackup">Restore backup</button><input type="file" id="restoreFile" accept=".json,application/json" class="hidden"></div>
@@ -393,7 +387,7 @@ td.cat{background:var(--soft);font-weight:700;text-align:left;letter-spacing:.03
       <div class="card"><h3>Add account</h3><div class="uform">
       <div><label for="un">Full name</label><input id="un"></div>
       <div><label for="uu">Username</label><input id="uu" autocomplete="off"></div>
-      <div><label for="up">Password</label><div class="password-field"><input id="up" type="password" autocomplete="new-password"><button class="btn sm password-toggle" type="button" data-password-toggle="up" aria-controls="up" aria-label="Show password" aria-pressed="false">Show</button></div></div>
+      <div><label for="up">Password (at least 8 characters)</label><div class="password-field"><input id="up" type="password" minlength="8" autocomplete="new-password"><button class="btn sm password-toggle" type="button" data-password-toggle="up" aria-controls="up" aria-label="Show password" aria-pressed="false">Show</button></div></div>
       <div><label for="ur">Role</label><select id="ur"><option value="cashier">Cashier</option><option value="admin">Admin</option></select></div>
       <button class="btn pri" id="uadd">Create account</button></div>
       <div class="err" id="uerr" role="alert"></div></div>
@@ -402,8 +396,8 @@ td.cat{background:var(--soft);font-weight:700;text-align:left;letter-spacing:.03
       <form id="resetForm">
         <h3>Reset account password</h3>
         <p class="muted">Set a new password for <b id="resetTarget"></b>. The old password cannot be viewed.</p>
-        <label for="resetPass">New password</label><div class="password-field"><input id="resetPass" type="password" minlength="6" autocomplete="new-password" required><button class="btn sm password-toggle" type="button" data-password-toggle="resetPass" aria-controls="resetPass" aria-label="Show password" aria-pressed="false">Show</button></div>
-        <label for="resetConfirm">Confirm new password</label><div class="password-field"><input id="resetConfirm" type="password" minlength="6" autocomplete="new-password" required><button class="btn sm password-toggle" type="button" data-password-toggle="resetConfirm" aria-controls="resetConfirm" aria-label="Show password" aria-pressed="false">Show</button></div>
+        <label for="resetPass">New password (at least 8 characters)</label><div class="password-field"><input id="resetPass" type="password" minlength="8" autocomplete="new-password" required><button class="btn sm password-toggle" type="button" data-password-toggle="resetPass" aria-controls="resetPass" aria-label="Show password" aria-pressed="false">Show</button></div>
+        <label for="resetConfirm">Confirm new password</label><div class="password-field"><input id="resetConfirm" type="password" minlength="8" autocomplete="new-password" required><button class="btn sm password-toggle" type="button" data-password-toggle="resetConfirm" aria-controls="resetConfirm" aria-label="Show password" aria-pressed="false">Show</button></div>
         <div class="err" id="resetErr" role="alert"></div>
         <div class="hr"><button class="btn" type="button" id="resetCancel">Cancel</button><button class="btn pri" type="submit">Save password</button></div>
       </form>
@@ -2156,7 +2150,6 @@ CR100|(LKG)Cheese Ramen Stir Fry x7 120g|set|100
 G200|(LKG)Gohyang Dumpling 300g|pck|200
 JAP100|(LKG)Japchae x3|set|100
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 function reportRuntimeError(message){
   var box=document.getElementById('runtimeError');
@@ -2351,128 +2344,81 @@ function render(){
 var PERM={admin:['dash','stocks','deliveries','activity','settings','pick'],cashier:['stocks','deliveries','settings','pick']};
 var LBL={dash:'Dashboard',stocks:'Stocks',deliveries:'Deliveries',activity:'Activity log',settings:'Settings',pick:'Stores'};
 var mem={}, inventoryDb=null, databaseReady=false, pendingDbWrites=[], me=null, ov={}, smonth=new Date().getMonth(), smode='out', loginRole='admin', curView='dash', canCreateAdmin=false;
-var cloudClient=null, cloudMode=false, cloudBackendReady=false, cloudReady=false, cloudUserId=null, cloudWriteChains={}, cloudConfigKey='lkg_supabase_config';
+var serverReady=false,serverBackendReady=false,serverUserId=null,remoteWriteChains={};
 $('lgo').onclick=loginSafely;
 [$('lu'),$('lp')].forEach(function(el){el.onkeydown=function(ev){if(ev.key==='Enter'){ev.preventDefault();loginSafely()}}});
 function K(n){return 'inv_'+n+'_'+store}
-function cloudStateKeyAllowed(key){return key.indexOf('inv_')===0&&key!=='inv_users'&&key!=='inv_session'}
-function getCloudConfig(){
-  try{var config=JSON.parse(localStorage.getItem(cloudConfigKey)||'null');return config&&config.url&&config.anonKey?config:null}catch(error){return null}
+function sharedStateKeyAllowed(key){return key.indexOf('inv_')===0&&key!=='inv_users'&&key!=='inv_session'}
+function parseStoredState(key,value){
+  if(key==='inv_ver')return value;
+  try{return JSON.parse(value)}catch(error){throw new Error('Invalid saved data for '+key+'.')}
 }
-function setCloudStatus(message){
-  $('cloudStatus').textContent=message;
-  $('dataStorageNote').textContent=cloudMode
-    ?'Inventory is shared through Supabase. Backups contain inventory only; account profiles are managed separately in Supabase.'
-    :'Data is stored in this browser on this computer. Save a copy or restore a previous inventory backup.';
-}
-var savedCloudConfig=getCloudConfig();
-if(savedCloudConfig){$('cloudUrl').value=savedCloudConfig.url;$('cloudAnonKey').value=savedCloudConfig.anonKey}
-$('cloudConfigForm').onsubmit=function(event){
-  event.preventDefault();
-  var error=$('cloudConfigError'),url=$('cloudUrl').value.trim(),anonKey=$('cloudAnonKey').value.trim();
-  error.textContent='';
-  try{
-    var parsed=new URL(url);
-    if(parsed.protocol!=='https:'&&parsed.hostname!=='localhost'&&parsed.hostname!=='127.0.0.1')throw new Error('Use an HTTPS Supabase project URL.');
-    if(!anonKey)throw new Error('Enter the public publishable/anon key.');
-    localStorage.setItem(cloudConfigKey,JSON.stringify({url:url.replace(/\/+$/,''),anonKey:anonKey}));
-    location.reload();
-  }catch(exception){error.textContent=exception.message||'Could not save the cloud connection settings.'}
-};
-$('cloudConfigClear').onclick=function(){
-  if(!window.confirm('Switch this device back to local-only mode? It will no longer use shared accounts or inventory.'))return;
-  localStorage.removeItem(cloudConfigKey);location.reload();
-};
-function initializeCloud(){
-  var config=getCloudConfig();
-  if(!config)return false;
-  cloudMode=true;
-  if(!window.supabase||typeof window.supabase.createClient!=='function')throw new Error('The Supabase client could not load. Check the internet connection and reload.');
-  cloudClient=window.supabase.createClient(config.url,config.anonKey,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
-  return true;
-}
-async function checkCloudSetup(){
-  if(!cloudMode)return false;
-  var result=await cloudClient.rpc('needs_initial_setup');
-  if(result.error)throw new Error('Supabase setup is incomplete: '+result.error.message);
-  cloudBackendReady=true;canCreateAdmin=result.data===true;refreshAuth();
-  return canCreateAdmin;
-}
-async function invokeCloudFunction(body){
-  var result=await cloudClient.functions.invoke('manage-user',{body:body});
-  if(result.error){
-    var message=result.error.message;
-    try{var response=await result.error.context.json();if(response&&response.error)message=response.error}catch(error){}
-    throw new Error(message||'The account service could not complete the request.');
+async function apiRequest(path,options){
+  options=options||{};
+  var headers=Object.assign({},options.headers||{});
+  var request={method:options.method||'GET',credentials:'same-origin',headers:headers};
+  if(options.body!==undefined){
+    headers['Content-Type']='application/json';
+    request.body=JSON.stringify(options.body);
   }
-  if(result.data&&result.data.error)throw new Error(result.data.error);
-  return result.data;
+  var response=await fetch(path,request),data;
+  try{data=await response.json()}catch(error){throw new Error('The shared database service returned an invalid response.')}
+  if(!response.ok){var failure=new Error(data&&data.error?data.error:'The shared database request failed.');failure.status=response.status;throw failure}
+  return data;
 }
-async function cloudUpsert(key,rawValue,userId){
-  var value;
-  try{value=JSON.parse(rawValue)}catch(error){throw new Error('Invalid saved data for '+key+'.')}
-  var result=await cloudClient.from('app_state').upsert({key:key,value:value,updated_by:userId},{onConflict:'key'});
-  if(result.error)throw result.error;
+function setServerStatus(message){
+  $('serverStatus').textContent=message;
+  $('dataStorageNote').textContent='Inventory is shared through the MySQL service. Backups contain inventory only; account profiles are managed separately.';
 }
-async function syncCloudState(userId){
-  cloudReady=false;cloudUserId=userId;
-  var result=await cloudClient.from('app_state').select('key,value');
-  if(result.error)throw new Error('Could not load shared inventory: '+result.error.message);
+async function syncSharedState(){
+  serverReady=false;
+  var result=await apiRequest('/api/state');
+  if(!Array.isArray(result.state))throw new Error('The shared database returned invalid inventory data.');
   var remoteKeys={};
-  (result.data||[]).forEach(function(record){
-    if(typeof record.key!=='string'||!cloudStateKeyAllowed(record.key))return;
+  result.state.forEach(function(record){
+    if(typeof record.key!=='string'||!sharedStateKeyAllowed(record.key))return;
     remoteKeys[record.key]=true;
-    lsSet(record.key,JSON.stringify(record.value));
+    lsSet(record.key,record.key==='inv_ver'?String(record.value):JSON.stringify(record.value));
   });
-  var localKeys=Object.keys(mem).filter(cloudStateKeyAllowed);
+  var localKeys=Object.keys(mem).filter(sharedStateKeyAllowed);
   for(var i=0;i<localKeys.length;i++){
-    if(!remoteKeys[localKeys[i]])await cloudUpsert(localKeys[i],mem[localKeys[i]],userId);
+    if(!remoteKeys[localKeys[i]]){
+      var value=parseStoredState(localKeys[i],mem[localKeys[i]]);
+      await apiRequest('/api/state',{method:'PUT',body:{key:localKeys[i],value:value}});
+    }
   }
   await flushDatabase();
-  cloudReady=true;
+  serverReady=true;
 }
 function recordActivity(event){
-  if(cloudMode){
-    if(!cloudReady||!cloudClient||!cloudUserId)return Promise.reject(new Error('The shared database is not ready.'));
-    return cloudClient.from('activity_logs').insert(event).then(function(result){
-      if(result.error)throw result.error;
-    });
-  }
-  var records=load('local_activity_log',[]);
-  if(!Array.isArray(records))records=[];
-  records.unshift(Object.assign({},event,{
-    id:String(Date.now())+'-'+Math.random().toString(36).slice(2),
-    actor_username:me.user,
-    actor_name:me.name,
-    actor_role:me.role,
-    created_at:new Date().toISOString()
-  }));
-  save('local_activity_log',records.slice(0,500));
-  return Promise.resolve();
+  if(!serverReady)return Promise.reject(new Error('The shared database is not ready.'));
+  return apiRequest('/api/activity',{method:'POST',body:event});
 }
 function queueActivity(event){
   recordActivity(event).then(null,function(error){
     reportRuntimeError('The inventory change was saved, but its activity log could not be recorded: '+error.message);
   });
 }
-function queueCloudWrite(key,value,remove){
-  if(!cloudReady||!cloudClient||!cloudUserId||!cloudStateKeyAllowed(key))return;
-  var previous=cloudWriteChains[key]||Promise.resolve();
+function queueRemoteWrite(key,value,remove){
+  if(!serverReady||!serverUserId||!sharedStateKeyAllowed(key))return;
+  var previous=remoteWriteChains[key]||Promise.resolve();
   var write=previous.catch(function(){}).then(async function(){
     if(remove){
-      var result=await cloudClient.from('app_state').delete().eq('key',key);
-      if(result.error)throw result.error;
-    }else await cloudUpsert(key,value,cloudUserId);
+      await apiRequest('/api/state?key='+encodeURIComponent(key),{method:'DELETE'});
+    }else{
+      var parsed=parseStoredState(key,value);
+      await apiRequest('/api/state',{method:'PUT',body:{key:key,value:parsed}});
+    }
   });
-  cloudWriteChains[key]=write;
+  remoteWriteChains[key]=write;
   write.then(function(){
-    if(cloudWriteChains[key]===write)delete cloudWriteChains[key];
+    if(remoteWriteChains[key]===write)delete remoteWriteChains[key];
   },function(error){
-    if(cloudWriteChains[key]===write)delete cloudWriteChains[key];
+    if(remoteWriteChains[key]===write)delete remoteWriteChains[key];
     reportRuntimeError('Could not sync '+key+' to the shared database: '+error.message);
   });
 }
-function flushCloudWrites(){return Promise.all(Object.keys(cloudWriteChains).map(function(key){return cloudWriteChains[key]}))}
+function flushRemoteWrites(){return Promise.all(Object.keys(remoteWriteChains).map(function(key){return remoteWriteChains[key]}))}
 function openInventoryDatabase(){
   return new Promise(function(resolve,reject){
     if(!window.indexedDB){reject(new Error('This browser does not support the local database.'));return}
@@ -2553,24 +2499,20 @@ function lsDel(k){
   delete mem[k];
   try{localStorage.removeItem(k)}catch(e){}
   if(inventoryDb)trackDatabaseWrite(k,persistDatabaseRecord(k,null,true));
-  queueCloudWrite(k,null,true);
+  queueRemoteWrite(k,null,true);
 }
 function lsSet(k,v){
   mem[k]=v;
   try{localStorage.setItem(k,v)}catch(e){}
   if(inventoryDb)trackDatabaseWrite(k,persistDatabaseRecord(k,v,false));
-  queueCloudWrite(k,v,false);
+  queueRemoteWrite(k,v,false);
 }
 function load(k,d){try{var r=lsGet(k);return r?JSON.parse(r):d}catch(e){return d}}
 function save(k,v){lsSet(k,JSON.stringify(v))}
-async function hash(p){try{var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('bodega:'+p));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}catch(e){return 'p:'+btoa(unescape(encodeURIComponent(p)))}}
 async function getUsers(){
-  if(cloudMode){
-    var result=await cloudClient.from('user_profiles').select('id,username,full_name,role,created_by_name,created_at').order('created_at',{ascending:true});
-    if(result.error)throw new Error('Could not load account records: '+result.error.message);
-    return (result.data||[]).map(function(user){return {id:user.id,user:user.username,name:user.full_name,role:user.role,createdByName:user.created_by_name,createdAt:user.created_at}});
-  }
-  var users=load('inv_users',[]);return Array.isArray(users)?users:[];
+  var result=await apiRequest('/api/users');
+  if(!Array.isArray(result.users))throw new Error('The shared database returned invalid account data.');
+  return result.users;
 }
 function hv(){var h=location.hash.slice(1);return h==='dashboard'?'dash':h}
 function show(v){['front','authv','setup','app','restricted'].forEach(function(x){$(x).classList.toggle('hidden',x!==v)});window.scrollTo(0,0)}
@@ -2752,7 +2694,7 @@ function refreshAuth(){
   var R=loginRole==='admin'?'Admin':'Cashier';
   document.querySelectorAll('.auth [data-role]').forEach(function(b){b.setAttribute('aria-current',String(b.dataset.role===loginRole))});
   $('createAdminLink').classList.toggle('hidden',!canCreateAdmin);
-  var recoveryAvailable=cloudMode&&cloudBackendReady&&loginRole==='admin'&&!canCreateAdmin;
+  var recoveryAvailable=serverBackendReady&&loginRole==='admin'&&!canCreateAdmin;
   $('toggleAdminRecovery').classList.toggle('hidden',!recoveryAvailable);
   if(!recoveryAvailable){
     $('adminRecoveryForm').classList.add('hidden');
@@ -2761,10 +2703,10 @@ function refreshAuth(){
   }
   $('ltitle').textContent=R+' log in';
   $('lgo').textContent='Log in';
-  $('lhint').textContent=cloudMode?'Use the shared username and password provided by the administrator.':'Use the login details provided by the administrator.';
-  $('setupRoleRow').classList.toggle('hidden',cloudMode);
-  $('setupTokenField').classList.toggle('hidden',!cloudMode);
-  $('setupDescription').textContent=cloudMode?'Create the first shared Admin account. After setup, only an Admin can add accounts.':'Create a new account. Choose Admin or Cashier.';
+  $('lhint').textContent='Use the shared username and password provided by the administrator.';
+  $('setupRoleRow').classList.add('hidden');
+  $('setupTokenField').classList.toggle('hidden',!canCreateAdmin);
+  $('setupDescription').textContent='Create the first shared Admin account. After setup, only an Admin can add accounts.';
   $('lp').autocomplete='current-password';$('lerr').textContent='';
 }
  $('toggleAdminRecovery').onclick=function(){
@@ -2775,7 +2717,7 @@ function refreshAuth(){
   e.preventDefault();
   var error=$('adminRecoveryError'),status=$('adminRecoveryStatus');
   error.textContent='';status.textContent='';
-  if(!cloudMode||!cloudBackendReady||canCreateAdmin){error.textContent='Admin recovery is unavailable. Check the shared Supabase connection.';return}
+  if(!serverBackendReady||canCreateAdmin){error.textContent='Admin recovery is unavailable. Check the shared database connection.';return}
   var username=$('recoveryUsername').value.trim().toLowerCase(),token=$('recoveryCode').value,password=$('recoveryPassword').value;
   if(!/^[a-z0-9._-]{3,}$/.test(username)){error.textContent='Enter the Admin username.';return}
   if(!token){error.textContent='Enter the temporary recovery code.';return}
@@ -2783,9 +2725,9 @@ function refreshAuth(){
   if(password!==$('recoveryConfirm').value){error.textContent='The passwords do not match.';return}
   var submit=this.querySelector('[type="submit"]');submit.disabled=true;
   try{
-    await invokeCloudFunction({action:'recover-admin',recoveryToken:token,username:username,password:password});
+    await apiRequest('/api/auth/recover-admin',{method:'POST',body:{recoveryToken:token,username:username,password:password}});
     this.reset();this.classList.add('hidden');
-    status.textContent='Password reset. Log in with your existing username and new password. Remove ADMIN_RECOVERY_TOKEN from Supabase now.';
+    status.textContent='Password reset. Log in with your existing username and new password. Remove ADMIN_RECOVERY_TOKEN from the hosting settings now.';
   }catch(exception){error.textContent=exception.message||'Could not reset the Admin password.'}
   finally{submit.disabled=false}
  };
@@ -2794,26 +2736,20 @@ async function login(){
   var user=$('lu').value.trim().toLowerCase(),pass=$('lp').value,e=$('lerr');e.textContent='';
   if(!databaseReady){e.textContent='The local database is not ready. Reload the page and try again.';return}
   if(!user||!pass){e.textContent='Enter your username and password.';return}
-  if(cloudMode){
-    if(!cloudBackendReady){e.textContent='Shared login is not ready. Check the cloud connection setup and reload.';return}
+  if(!serverBackendReady){e.textContent='Shared login is not ready. Check the database service setup and reload.';return}
     if(canCreateAdmin){show('setup');return}
-    var auth=await cloudClient.auth.signInWithPassword({email:user+'@login.lkg-inventory.invalid',password:pass});
-    if(auth.error){e.textContent='Wrong username or password. Please try again.';return}
-    var result=await cloudClient.from('user_profiles').select('id,username,full_name,role').eq('id',auth.data.user.id).single();
-    if(result.error||!result.data){await cloudClient.auth.signOut();e.textContent='This login does not have an inventory account. Ask the administrator.';return}
-    var profile=result.data;
-    if(profile.role!==loginRole){await cloudClient.auth.signOut();e.textContent='That is a '+profile.role+' account. Choose '+(profile.role==='admin'?'Admin':'Cashier')+' above.';return}
-    try{await syncCloudState(profile.id)}catch(error){await cloudClient.auth.signOut();cloudReady=false;e.textContent='Could not load shared inventory: '+error.message;return}
+    var auth;
+    try{auth=await apiRequest('/api/auth/login',{method:'POST',body:{username:user,password:pass,role:loginRole}})}catch(error){e.textContent=error.message;return}
+    var profile=auth.user;
+    if(!profile||!profile.id)throw new Error('The account service returned an invalid response.');
+    serverUserId=profile.id;
+    try{await syncSharedState()}catch(error){
+      serverUserId=null;
+      try{await apiRequest('/api/auth/logout',{method:'POST'})}catch(logoutError){console.error('Could not clear the failed login session:',logoutError)}
+      e.textContent='Could not load shared inventory: '+error.message;return
+    }
     $('lp').value='';setPasswordVisibility('lp',false);
-    enter({id:profile.id,user:profile.username,name:profile.full_name,role:profile.role},false);return;
-  }
-  var us=await getUsers();
-  if(!us.length){canCreateAdmin=true;refreshAuth();show('setup');return}
-  canCreateAdmin=false;refreshAuth();
-  var h=await hash(pass),f=us.find(function(x){return x.user===user&&x.h===h});
-  if(!f){e.textContent='Wrong username or password. Please try again.';return}
-  if(f.role!==loginRole){e.textContent='That is a '+f.role+' account. Choose '+(f.role==='admin'?'Admin':'Cashier')+' above.';return}
-  $('lp').value='';setPasswordVisibility('lp',false);enter({user:f.user,name:f.name,role:f.role},false);
+    enter({id:profile.id,user:profile.user,name:profile.name,role:profile.role},false);
 }
 $('createAdminLink').onclick=function(){if(!canCreateAdmin)return;$('setupErr').textContent='';show('setup')};
 $('setupForm').onsubmit=async function(e){
@@ -2825,29 +2761,24 @@ $('setupForm').onsubmit=async function(e){
   if(!/^[a-z0-9._-]{3,}$/.test(user)){e2.textContent='Username needs at least 3 characters: letters, numbers, dot, dash, or underscore.';return}
   if(pass.length<8){e2.textContent='Password must be at least 8 characters.';return}
   if(pass!==$('setupConfirm').value){e2.textContent='The passwords do not match.';return}
-  if(cloudMode){
-    if(!cloudBackendReady||!canCreateAdmin){e2.textContent='Initial shared account setup is unavailable. Check the cloud setup and reload.';return}
+  if(!serverBackendReady||!canCreateAdmin){e2.textContent='Initial shared account setup is unavailable. Check the database service setup and reload.';return}
     var token=$('setupToken').value;
     if(!token){e2.textContent='Enter the initial setup code.';return}
     try{
-      var created=await invokeCloudFunction({action:'bootstrap',bootstrapToken:token,fullName:name,username:user,password:pass});
-      var profile=created.profile;
+      var created=await apiRequest('/api/auth/bootstrap',{method:'POST',body:{setupToken:token,fullName:name,username:user,password:pass}});
+      var profile=created.user;
       if(!profile||!profile.id)throw new Error('The account service returned an invalid response.');
       canCreateAdmin=false;refreshAuth();
-      var auth=await cloudClient.auth.signInWithPassword({email:user+'@login.lkg-inventory.invalid',password:pass});
-      if(auth.error)throw new Error('The account was created, but automatic login failed. Return to login and use the new account.');
+      serverUserId=profile.id;
       $('setupForm').reset();$('setupToken').value='';
-      await syncCloudState(auth.data.user.id);
-      enter({id:profile.id,user:profile.username,name:profile.full_name,role:profile.role},false);
-    }catch(error){e2.textContent=error.message}
+      await syncSharedState();
+      enter({id:profile.id,user:profile.user,name:profile.name,role:profile.role},false);
+    }catch(error){
+      serverUserId=null;
+      try{await apiRequest('/api/auth/logout',{method:'POST'})}catch(logoutError){console.error('Could not clear the failed setup session:',logoutError)}
+      e2.textContent=error.message
+    }
     return;
-  }
-  var us=await getUsers();
-  if(!canCreateAdmin||us.length){canCreateAdmin=false;refreshAuth();e2.textContent='An account already exists. Log in or ask the administrator to add your account.';show('authv');return}
-  var role=$('setupRole').value;
-  us.push({user:user,name:name,role:role,h:await hash(pass),createdByName:'Initial setup',createdAt:new Date().toISOString()});save('inv_users',us);
-  canCreateAdmin=false;refreshAuth();
-  $('setupForm').reset();setPasswordVisibility('setupPass',false);setPasswordVisibility('setupConfirm',false);enter({user:user,name:name,role:role},false);
 };
 function loginSafely(){
   login().catch(function(error){
@@ -2866,11 +2797,11 @@ $('printStoreDialog').onclick=function(e){
   try{window.print()}finally{if(next!==previous){loadStore(previous);render()}}
 };
 async function logout(){
-  if(cloudMode&&cloudClient){
-    try{await flushCloudWrites();var result=await cloudClient.auth.signOut();if(result.error)throw result.error}
+  if(serverUserId){
+    try{await flushRemoteWrites();await apiRequest('/api/auth/logout',{method:'POST'})}
     catch(error){reportRuntimeError('Could not safely finish logout: '+error.message);return}
   }
-  me=null;cloudReady=false;cloudUserId=null;save('inv_session',null);$('tabs').innerHTML='';try{location.hash=''}catch(e){}show('front');
+  me=null;serverReady=false;serverUserId=null;save('inv_session',null);$('tabs').innerHTML='';try{location.hash=''}catch(e){}show('front');
 }
 $('logout').onclick=logout;
 $('settingsLogout').onclick=logout;
@@ -3104,23 +3035,12 @@ $('editDeliveryForm').onsubmit=function(e){
 function renderActivity(){
   if(!me||me.role!=='admin')return;
   $('activityStatus').textContent='Loading activity...';
-  var result;
-  if(cloudMode){
-    result=cloudClient.from('activity_logs')
-      .select('actor_username,actor_name,actor_role,action,store_key,item_name,item_unit,entry_type,quantity_before,quantity_after,activity_date,details,created_at')
-      .order('created_at',{ascending:false})
-      .limit(200)
-      .then(function(response){
-        if(response.error)throw response.error;
-        return response.data||[];
-      });
-  }else{
-    result=Promise.resolve(load('local_activity_log',[]));
-  }
-  result.then(function(records){
+  apiRequest('/api/activity').then(function(response){
+    var records=response.records;
+    if(!Array.isArray(records))throw new Error('The activity service returned invalid data.');
     if(!records.length){
       $('activityTable').innerHTML='<tbody><tr><td class="muted">No activity recorded yet.</td></tr></tbody>';
-      $('activityStatus').textContent=cloudMode?'Showing the latest 200 shared activity records.':'Showing activity recorded on this device.';
+      $('activityStatus').textContent='Showing the latest 200 shared activity records.';
       return;
     }
     var labels={stock_entry_updated:'Stock entry updated',delivery_added:'Delivery added',delivery_edited:'Delivery edited',delivery_deleted:'Delivery deleted',item_added:'Item added',item_removed:'Item removed'};
@@ -3135,7 +3055,7 @@ function renderActivity(){
         if(record.details)detail+=' · '+record.details;
         return '<tr><td>'+esc(dateText)+'</td><td class="l">'+esc(user)+'</td><td>'+esc(record.actor_role||record.actorRole||'—')+'</td><td class="l">'+esc(labels[record.action]||record.action||'Activity')+'</td><td class="l">'+esc(STORES[record.store_key]||record.store_key||'—')+'</td><td class="l">'+esc(record.item_name||record.itemName||'—')+'</td><td class="l">'+esc(detail)+'</td></tr>';
       }).join('')+'</tbody>';
-    $('activityStatus').textContent=cloudMode?'Showing the latest 200 shared activity records.':'Showing activity recorded on this device.';
+    $('activityStatus').textContent='Showing the latest 200 shared activity records.';
   },function(error){
     $('activityTable').innerHTML='';
     $('activityStatus').textContent='Could not load activity log: '+error.message;
@@ -3161,14 +3081,9 @@ $('uadd').onclick=async function(){
   if(!me||me.role!=='admin'){e.textContent='Only an admin can add accounts.';return}
   if(!n||!u||!p){e.textContent='Fill in the name, username, and password.';return}
   if(!/^[a-z0-9._-]{3,}$/.test(u)){e.textContent='Username needs at least 3 characters: letters, numbers, dot, dash, or underscore.';return}
-  if(p.length<6){e.textContent='Password must be at least 6 characters.';return}
+  if(p.length<8){e.textContent='Password must be at least 8 characters.';return}
   try{
-    if(cloudMode)await invokeCloudFunction({action:'create',fullName:n,username:u,password:p,role:r});
-    else{
-      var us=await getUsers();
-      if(us.some(function(x){return x.user===u})){e.textContent='That username is already taken.';return}
-      us.push({user:u,name:n,role:r,h:await hash(p),createdBy:me.user,createdByName:me.name+' ('+me.user+')',createdAt:new Date().toISOString()});save('inv_users',us);
-    }
+  await apiRequest('/api/users',{method:'POST',body:{fullName:n,username:u,password:p,role:r}});
     ['un','uu','up'].forEach(function(id){$(id).value=''});setPasswordVisibility('up',false);$('userStatus').textContent='';await renderUsers();
   }catch(error){e.textContent=error.message}
 };
@@ -3184,8 +3099,7 @@ $('utab').onclick=async function(e){
   var b=e.target.closest('[data-del]');if(!b||!me||me.role!=='admin')return;
   if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Confirm remove';return}
   try{
-    if(cloudMode)await invokeCloudFunction({action:'delete',userId:b.dataset.del});
-    else save('inv_users',(await getUsers()).filter(function(x){return x.user!==b.dataset.del}));
+    await apiRequest('/api/users/'+encodeURIComponent(b.dataset.del),{method:'DELETE'});
     await renderUsers();
   }catch(error){$('userStatus').textContent='Could not remove the account: '+error.message}
 };
@@ -3194,16 +3108,11 @@ $('resetForm').onsubmit=async function(e){
   e.preventDefault();
   var pass=$('resetPass').value,confirmPass=$('resetConfirm').value,err=$('resetErr');
   err.textContent='';
-  if(pass.length<6){err.textContent='Password must be at least 6 characters.';return}
+  if(pass.length<8){err.textContent='Password must be at least 8 characters.';return}
   if(pass!==confirmPass){err.textContent='The passwords do not match.';return}
   if(!me||me.role!=='admin'){err.textContent='Only an admin can reset passwords.';return}
   try{
-    if(cloudMode)await invokeCloudFunction({action:'reset-password',userId:$('resetTarget').dataset.userId,password:pass});
-    else{
-      var us=await getUsers(),target=us.find(function(u){return u.user===$('resetTarget').textContent});
-      if(!target){err.textContent='Account not found. Refresh the account list and try again.';return}
-      target.h=await hash(pass);save('inv_users',us);
-    }
+    await apiRequest('/api/users/'+encodeURIComponent($('resetTarget').dataset.userId)+'/reset-password',{method:'POST',body:{password:pass}});
     $('resetDialog').close();$('resetPass').value='';$('resetConfirm').value='';setPasswordVisibility('resetPass',false);setPasswordVisibility('resetConfirm',false);
     $('userStatus').textContent='Password reset for '+$('resetTarget').textContent+'. Give them the new password directly.';
     await renderUsers();
@@ -3217,13 +3126,13 @@ function invKeys(){
 }
 function collectBackup(){
   var data={};
-  invKeys().forEach(function(key){if(key!=='inv_session'&&(!cloudMode||key!=='inv_users'))data[key]=lsGet(key)});
+  invKeys().forEach(function(key){if(key!=='inv_session'&&key!=='inv_users')data[key]=lsGet(key)});
   return {app:'walk-in-inventory',version:1,created:new Date().toISOString(),data:data};
 }
 async function downloadBackup(){
   if(!me||me.role!=='admin'){backupMsg('Only an admin can back up data.');return}
   try{
-    await flushCloudWrites();
+    await flushRemoteWrites();
     var d=new Date(),name='walk-in-backup-'+d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)+'.json';
     var blob=new Blob([JSON.stringify(collectBackup(),null,1)],{type:'application/json'});
     var url=URL.createObjectURL(blob),a=document.createElement('a');
@@ -3242,15 +3151,15 @@ function restoreFrom(file){
       backupMsg('That file is not a Walk In inventory backup.');return;
     }
     var keys=Object.keys(backup.data).filter(function(key){
-      return key.indexOf('inv_')===0&&key!=='inv_session'&&(!cloudMode||key!=='inv_users')&&typeof backup.data[key]==='string';
+      return key.indexOf('inv_')===0&&key!=='inv_session'&&key!=='inv_users'&&typeof backup.data[key]==='string';
     });
     if(!keys.length){backupMsg('The backup file contains no inventory data.');return}
-    if(!window.confirm(cloudMode?'Restore this backup? It will replace shared inventory data in Supabase. Cloud account profiles will not change.':'Restore this backup? It will replace accounts and inventory currently saved in this browser.'))return;
+    if(!window.confirm('Restore this backup? It will replace shared inventory data. Account profiles will not change.'))return;
     try{
       invKeys().forEach(lsDel);
       keys.forEach(function(key){lsSet(key,backup.data[key])});
       lsSet('inv_ver','items-4');
-      Promise.all([flushDatabase(),flushCloudWrites()]).then(function(){
+      Promise.all([flushDatabase(),flushRemoteWrites()]).then(function(){
         backupMsg('Backup restored. Reloading...');
         setTimeout(function(){location.reload()},400);
       },function(error){backupMsg('Restore failed: '+error.message)});
@@ -3269,41 +3178,30 @@ $('restoreFile').onchange=function(){var file=this.files[0];this.value='';if(fil
 // ---------- Start ----------
 (async function(){
   try{await initializeDatabase()}catch(error){reportRuntimeError('Could not start the local database: '+error.message);return}
+  try{localStorage.removeItem('lkg_supabase_config')}catch(error){console.error('Could not remove the retired Supabase browser setting:',error)}
   var ver=lsGet('inv_ver');
   if(ver!=='items-4'){ // Walk in 1 got its own item list: clear its old entries (Walk in 2 is kept if it already had this list)
     var ks=['inv_items','inv_cells','inv_items_w1','inv_cells_w1'];if(ver!=='items-3')ks.push('inv_items_w2','inv_cells_w2');
     ks.forEach(lsDel);lsSet('inv_ver','items-4');
     await flushDatabase();
   }
-  if(getCloudConfig()){
-    try{
-      initializeCloud();
-      await checkCloudSetup();
-      setCloudStatus('Shared account and inventory sync is enabled on this device.');
-      var sessionResult=await cloudClient.auth.getSession();
-      if(sessionResult.error)throw sessionResult.error;
-      var session=sessionResult.data.session;
-      if(session){
-        var profileResult=await cloudClient.from('user_profiles').select('id,username,full_name,role').eq('id',session.user.id).single();
-        if(profileResult.error||!profileResult.data){
-          await cloudClient.auth.signOut();
-          throw new Error('The saved login has no account profile. Ask the administrator to check the account.');
-        }
-        await syncCloudState(profileResult.data.id);
-        var profile=profileResult.data;
-        enter({id:profile.id,user:profile.username,name:profile.full_name,role:profile.role},true);
-      }else show('front');
-    }catch(error){
-      cloudBackendReady=false;cloudReady=false;
-      setCloudStatus('Could not connect to shared Supabase data: '+error.message);
-      show('front');
-    }
-    return;
+  try{
+    var status=await apiRequest('/api/auth/status');
+    if(typeof status.needsInitialSetup!=='boolean')throw new Error('The shared database returned invalid setup status.');
+    serverBackendReady=true;canCreateAdmin=status.needsInitialSetup;refreshAuth();
+    setServerStatus('Connected to the shared MySQL database.');
+    if(canCreateAdmin){show('front');return}
+    var session;
+    try{session=await apiRequest('/api/auth/me')}catch(error){if(error.status===401){show('front');return}throw error}
+    if(!session.user||!session.user.id)throw new Error('The saved login returned an invalid account.');
+    serverUserId=session.user.id;
+    await syncSharedState();
+    enter({id:session.user.id,user:session.user.user,name:session.user.name,role:session.user.role},true);
+  }catch(error){
+    serverBackendReady=false;serverReady=false;serverUserId=null;
+    setServerStatus('Could not connect to the shared MySQL database: '+error.message);
+    refreshAuth();show('front');
   }
-  setCloudStatus('Local-only mode: this device is not connected to shared accounts or inventory. Configure the cloud connection in Settings to sync across devices.');
-  var us=await getUsers(),sn=load('inv_session',null),f=sn&&us.find(function(x){return x.user===sn.user});
-  canCreateAdmin=us.length===0;refreshAuth();
-  if(f){if(sn.store&&STORES[sn.store])store=sn.store;enter({user:f.user,name:f.name,role:f.role},true)}else show('front');
 })();
 </script>
 </body>
