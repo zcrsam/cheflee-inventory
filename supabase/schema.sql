@@ -19,8 +19,16 @@ create table if not exists public.app_state (
   key text primary key,
   value jsonb not null,
   updated_at timestamptz not null default now(),
-  updated_by uuid not null references auth.users(id)
+  updated_by uuid references auth.users(id) on delete set null
 );
+
+-- Existing installs created before this fix: allow deleting a user who has
+-- app_state rows (otherwise auth.admin.deleteUser fails on the FK).
+alter table public.app_state alter column updated_by drop not null;
+alter table public.app_state drop constraint if exists app_state_updated_by_fkey;
+alter table public.app_state
+  add constraint app_state_updated_by_fkey
+  foreign key (updated_by) references auth.users(id) on delete set null;
 
 create table if not exists public.activity_logs (
   id bigint generated always as identity primary key,
