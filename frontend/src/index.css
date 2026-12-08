@@ -253,3 +253,56 @@ td.cat{background:var(--soft);font-weight:700;text-align:left;letter-spacing:.03
   .landing-photo{width:84vw}
   .auth{padding:20px 16px}
 }
+
+/* ---- Mobile responsiveness (whole app) ---- */
+@media(max-width:768px){
+  .wrap{padding:18px 14px 44px}
+  .card{padding:16px;border-radius:14px}
+  .head{gap:10px}
+  .head h2{font-size:24px}
+  .uform{grid-template-columns:1fr}
+  .uform .btn,.uform button[type=submit]{width:100%}
+  .tbl{border-radius:12px;-webkit-overflow-scrolling:touch}
+  .tbl:not(.dayt) table{min-width:480px}
+  .dayt table{min-width:1500px}
+  .stock-pagination{flex-wrap:wrap;gap:8px}
+  .stock-pagination .page-info{flex-basis:100%;order:-1;text-align:center}
+  .reset-dialog,.print-dialog{max-height:92vh;overflow:auto}
+  /* header */
+  #app .topin{padding:10px 14px;gap:8px 12px}
+  #app .nav-logo{height:36px}
+  #app #tabs{order:3;flex-basis:100%;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px;scrollbar-width:none}
+  #app #tabs::-webkit-scrollbar{display:none}
+  #app #tabs .tab{white-space:nowrap;flex:0 0 auto}
+  #app #who{display:none}
+  #app #logout{padding:7px 12px;font-size:13px}
+  /* dashboard */
+  #app #stats{grid-template-columns:repeat(2,1fr)!important;gap:10px}
+  #app #stats .stat{min-height:0;padding:14px 16px}
+  #app #stats .stat b{font-size:1.6rem}
+  #app #head{padding:0;margin-bottom:18px}
+  #app #vt{font-size:1.4rem!important}
+  #dash .stats{grid-template-columns:repeat(2,1fr)!important}
+  #dash .card,#dash .group,#dash .panel{padding:16px!important;border-radius:16px!important}
+  #dash .ov-grid{grid-template-columns:1fr!important}
+  #dash .bar{grid-template-columns:96px 1fr 44px!important}
+  /* stocks grid — keep all 31 day columns but make cells compact */
+  #stocks .seg{max-width:100%;overflow-x:auto;flex-wrap:nowrap}
+  #stocks .seg .tab{white-space:nowrap;font-size:13px;padding:7px 10px;flex:0 0 auto}
+  #stocks .card{padding:10px}
+  .dayt th,.dayt td{padding:5px 3px;font-size:12px}
+  .dayt th:first-child,.dayt td:first-child{min-width:110px;padding-left:8px}
+  .dayt .ci{width:34px;padding:3px 2px;font-size:12px}
+  .dayt td.cat span{left:8px}
+  /* deliveries / activity / settings tables */
+  #deliveryTable,#activityTable,#utab{min-width:560px}
+  /* auth pages already handled above */
+}
+@media(max-width:420px){
+  #app #stats .stat b{font-size:1.35rem}
+  .dayt th,.dayt td{font-size:11px;padding:4px 2px}
+  .dayt .ci{width:30px}
+  .dayt th:first-child,.dayt td:first-child{min-width:88px}
+  #app .topin{padding:8px 12px}
+  .landing .hero{padding:36px 18px}
+}
