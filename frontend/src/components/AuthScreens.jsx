@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api.js';
+import landingPhoto from '../landingpage-photo.png';
 
 function PasswordField({ id, value, onChange, autoComplete, minLength, required, disabled }) {
   const [show, setShow] = useState(false);
@@ -17,9 +18,9 @@ export function Landing({ onLogin }) {
   return (
     <section id="front"><div className="pw landing">
       <div className="hero">
-        <span className="eyebrow">LKG MART INVENTORY SYSTEM</span>
-        <h1 className="brand-text hero-logo">LKG MART — Chef Lee Korean Grocery</h1>
-        <p>Simple inventory management for our Store.</p>
+        <img className="landing-photo" src={landingPhoto} alt="LKG MART — Chef Lee Korean Grocery" />
+        <span className="eyebrow">INVENTORY MANAGEMENT SYSTEM</span>
+        <p>Simple inventory management for our store. Track stock, deliveries, and daily counts across all branches.</p>
         <div className="hr"><button className="btn pri" onClick={onLogin}>Log in</button></div>
       </div>
     </div></section>
@@ -59,23 +60,27 @@ export function Login({ onLogin, onSetup, onBack }) {
         <button className="btn" onClick={onBack}>Back</button>
       </div>
       <div className="card auth">
-        <h2>{role === 'admin' ? 'Admin' : 'Cashier'} log in</h2>
-        <div className="seg" style={{ marginTop: 12 }}>
+        <img className="auth-photo" src={landingPhoto} alt="LKG MART" />
+        <h2>Welcome back</h2>
+        <p className="muted auth-sub">{role === 'admin' ? 'Admin' : 'Cashier'} access to the inventory system</p>
+        <div className="seg auth-seg">
           <button className="tab" aria-current={role === 'admin'} onClick={() => setRole('admin')}>Admin</button>
           <button className="tab" aria-current={role === 'cashier'} onClick={() => setRole('cashier')}>Cashier</button>
         </div>
         <form onSubmit={submit}>
           <label htmlFor="lu">Username</label>
-          <input id="lu" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" disabled={busy} />
+          <input id="lu" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" disabled={busy} placeholder="Enter your username" />
           <label htmlFor="lp">Password</label>
           <PasswordField id="lp" value={password} onChange={setPassword} autoComplete="current-password" disabled={busy} />
           <div className="err" role="alert">{err}</div>
-          <button className="btn pri" type="submit" style={{ width: '100%' }} disabled={busy}>
+          <button className="btn pri auth-submit" type="submit" disabled={busy}>
             {busy ? 'Logging in…' : 'Log in'}
           </button>
         </form>
-        <button className="btn" type="button" style={{ width: '100%', marginTop: 8 }} onClick={onSetup}>Create account</button>
-        <p className="muted" style={{ fontSize: 13 }}>Use the login details provided by the administrator. No account yet? Create the first Admin account above.</p>
+        <div className="auth-alt">
+          <span>New here?</span>
+          <button className="link" type="button" onClick={onSetup}>Create account</button>
+        </div>
       </div>
     </div></section>
   );
@@ -111,8 +116,9 @@ export function Setup({ onDone, onBack }) {
     <section id="setup"><div className="pw">
       <div className="nav"><b className="logo brand-text header-logo">LKG MART — Chef Lee Korean Grocery</b></div>
       <div className="card auth setup-card">
+        <img className="auth-photo" src={landingPhoto} alt="LKG MART" />
         <h2>Create account</h2>
-        <p className="muted">Create the first Admin account. After setup, only an Admin can add accounts.</p>
+        <p className="muted auth-sub">Set up the first Admin account for the inventory system</p>
         <form onSubmit={submit}>
           <label htmlFor="setupName">Full name</label>
           <input id="setupName" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required disabled={busy} />
@@ -123,10 +129,13 @@ export function Setup({ onDone, onBack }) {
           <label htmlFor="setupConfirm">Confirm password</label>
           <PasswordField id="setupConfirm" value={confirm} onChange={setConfirm} autoComplete="new-password" minLength={8} required disabled={busy} />
           <div className="err" role="alert">{err}</div>
-          <button className="btn pri" type="submit" style={{ width: '100%' }} disabled={busy}>
+          <button className="btn pri auth-submit" type="submit" disabled={busy}>
             {busy ? 'Creating…' : 'Create account'}
           </button>
-          <button className="btn" type="button" onClick={onBack} style={{ width: '100%', marginTop: 8 }}>Back to log in</button>
+          <div className="auth-alt">
+            <span>Already have an account?</span>
+            <button className="link" type="button" onClick={onBack}>Back to log in</button>
+          </div>
         </form>
       </div>
     </div></section>
