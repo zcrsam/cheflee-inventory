@@ -12,7 +12,7 @@ class UsersSeeder extends Seeder
         $accounts = [
             [
                 'name' => 'Admin',
-                'username' => env('SEED_ADMIN_USERNAME', 'cheefleelkg'),
+                'username' => env('SEED_ADMIN_USERNAME', 'chefleelkg'),
                 'password' => env('SEED_ADMIN_PASSWORD', 'lkg2345'),
                 'role' => 'admin',
             ],
