@@ -40,6 +40,10 @@ done
 # Seeders are idempotent (ItemsSeeder skips stores that already have items).
 php artisan db:seed --force --no-interaction || true
 
+# Migrations/seed run as root and can create root-owned files (e.g. the SQLite
+# database). Apache runs as www-data and must be able to write them.
+chown -R www-data:www-data storage bootstrap/cache database
+
 # Hosts like Render inject $PORT — make Apache listen on it
 if [ -n "$PORT" ]; then
     sed -i "s/^Listen 80$/Listen $PORT/" /etc/apache2/ports.conf
