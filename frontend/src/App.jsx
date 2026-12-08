@@ -18,10 +18,10 @@ const sessionKey = 'inv_session';
 const readSession = () => { try { return JSON.parse(localStorage.getItem(sessionKey) || 'null'); } catch { return null; } };
 
 export default function App() {
-  const [stage, setStage] = useState('boot'); // boot | front | login | setup | app
+  const [stage, setStage] = useState('boot'); // boot | front | login | setup | app | error
+  const [bootError, setBootError] = useState('');
   const [me, setMe] = useState(null);
   const [stores, setStores] = useState(FALLBACK_STORES);
-  const [needsSetup, setNeedsSetup] = useState(false);
   const [view, setView] = useState('dash');
   const [store, setStore] = useState('w1');
   const [data, setData] = useState({});
@@ -90,26 +90,26 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    setUnauthorizedHandler(() => { setToken(null); setMe(null); setStage('front'); });
-    (async () => {
-      try {
-        const st = await api.status();
-        setNeedsSetup(!!st.needs_setup);
-      } catch { /* status unavailable — login will still work */ }
-      if (!getToken()) { setStage('front'); return; }
-      try {
-        const meRes = await api.me();
-        let cfg = null;
-        try { cfg = await api.config(); } catch { /* fallback store labels */ }
-        enter(meRes.user, cfg);
-      } catch {
-        setToken(null);
-        setStage('front');
-      }
-    })();
+  const boot = useCallback(async () => {
+    setStage('boot');
+    setBootError('');
+    if (!getToken()) { setStage('front'); return; }
+    try {
+      const meRes = await api.me();
+      let cfg = null;
+      try { cfg = await api.config(); } catch { /* fallback store labels */ }
+      enter(meRes.user, cfg);
+    } catch (e) {
+      if (e.status === 401) { setToken(null); setStage('front'); }
+      else { setBootError(e.message || 'Could not reach the server.'); setStage('error'); }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => { setToken(null); setMe(null); setStage('front'); });
+    boot();
+  }, [boot]);
 
   const go = (v) => {
     if (!me) return;
@@ -201,7 +201,6 @@ export default function App() {
 
   const handleSetup = async (res) => {
     setToken(res.token);
-    setNeedsSetup(false);
     let cfg = null;
     try { cfg = await api.config(); } catch { /* fallback store labels */ }
     enter(res.user, cfg);
@@ -219,14 +218,27 @@ export default function App() {
   return (
     <>
       {stage === 'boot' && <div className="pw landing" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}><p className="muted">Loading…</p></div>}
+      {stage === 'error' && (
+        <section id="front"><div className="pw landing">
+          <div className="hero">
+            <span className="eyebrow">LKG MART INVENTORY SYSTEM</span>
+            <h1 className="brand-text hero-logo">LKG MART — Chef Lee Korean Grocery</h1>
+            <p>Could not connect to the server. {bootError}</p>
+            <div className="hr">
+              <button className="btn pri" onClick={boot}>Try again</button>
+              <button className="btn" onClick={() => { setToken(null); setStage('front'); }}>Log in instead</button>
+            </div>
+          </div>
+        </div></section>
+      )}
       {stage === 'front' && <Landing onLogin={() => setStage('login')} />}
-      {stage === 'login' && <Login needsSetup={needsSetup} onLogin={handleLogin} onSetup={() => setStage('setup')} onBack={() => setStage('front')} />}
+      {stage === 'login' && <Login onLogin={handleLogin} onSetup={() => setStage('setup')} onBack={() => setStage('front')} />}
       {stage === 'setup' && <Setup onDone={handleSetup} onBack={() => setStage('login')} />}
       {stage === 'app' && me && (
         <div id="app">
           <header className="top">
             <div className="topin">
-              <b className="logo brand-text header-logo">LKG MART — Lee Korean Grocery</b>
+              <b className="logo brand-text header-logo">LKG MART — Chef Lee Korean Grocery</b>
               <nav id="tabs">
                 {tabs.map((v) => (
                   <button key={v} className="tab" aria-current={view === v} onClick={() => go(v)}>{VIEWS[v]}</button>

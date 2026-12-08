@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 
-function PasswordField({ id, value, onChange, autoComplete, minLength, required, placeholder }) {
+function PasswordField({ id, value, onChange, autoComplete, minLength, required, disabled }) {
   const [show, setShow] = useState(false);
   return (
     <div className="password-field">
       <input id={id} type={show ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)}
-        autoComplete={autoComplete} minLength={minLength} required={required} placeholder={placeholder} />
-      <button className="btn sm password-toggle" type="button" onClick={() => setShow(!show)}
+        autoComplete={autoComplete} minLength={minLength} required={required} disabled={disabled} />
+      <button className="btn sm password-toggle" type="button" onClick={() => setShow(!show)} disabled={disabled}
         aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}>{show ? 'Hide' : 'Show'}</button>
     </div>
   );
@@ -18,7 +18,7 @@ export function Landing({ onLogin }) {
     <section id="front"><div className="pw landing">
       <div className="hero">
         <span className="eyebrow">LKG MART INVENTORY SYSTEM</span>
-        <h1 className="brand-text hero-logo">LKG MART — Lee Korean Grocery</h1>
+        <h1 className="brand-text hero-logo">LKG MART — Chef Lee Korean Grocery</h1>
         <p>Simple inventory management for our Store.</p>
         <div className="hr"><button className="btn pri" onClick={onLogin}>Log in</button></div>
       </div>
@@ -26,7 +26,7 @@ export function Landing({ onLogin }) {
   );
 }
 
-export function Login({ needsSetup, onLogin, onSetup, onBack }) {
+export function Login({ onLogin, onSetup, onBack }) {
   const [role, setRole] = useState('admin');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -45,7 +45,8 @@ export function Login({ needsSetup, onLogin, onSetup, onBack }) {
         setErr(`That is a ${res.user.role} account. Choose ${res.user.role === 'admin' ? 'Admin' : 'Cashier'} above.`);
         return;
       }
-      onLogin(res);
+      await onLogin(res);
+      setPassword('');
     } catch (ex) {
       setErr(ex.message || 'Wrong username or password. Please try again.');
     } finally { setBusy(false); }
@@ -54,7 +55,7 @@ export function Login({ needsSetup, onLogin, onSetup, onBack }) {
   return (
     <section id="authv"><div className="pw">
       <div className="nav">
-        <b className="logo brand-text header-logo">LKG MART — Lee Korean Grocery</b>
+        <b className="logo brand-text header-logo">LKG MART — Chef Lee Korean Grocery</b>
         <button className="btn" onClick={onBack}>Back</button>
       </div>
       <div className="card auth">
@@ -65,18 +66,16 @@ export function Login({ needsSetup, onLogin, onSetup, onBack }) {
         </div>
         <form onSubmit={submit}>
           <label htmlFor="lu">Username</label>
-          <input id="lu" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
+          <input id="lu" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" disabled={busy} />
           <label htmlFor="lp">Password</label>
-          <PasswordField id="lp" value={password} onChange={setPassword} autoComplete="current-password" />
+          <PasswordField id="lp" value={password} onChange={setPassword} autoComplete="current-password" disabled={busy} />
           <div className="err" role="alert">{err}</div>
           <button className="btn pri" type="submit" style={{ width: '100%' }} disabled={busy}>
             {busy ? 'Logging in…' : 'Log in'}
           </button>
         </form>
-        {needsSetup && (
-          <button className="btn" type="button" style={{ width: '100%', marginTop: 8 }} onClick={onSetup}>Create account</button>
-        )}
-        <p className="muted" style={{ fontSize: 13 }}>Use the login details provided by the administrator.</p>
+        <button className="btn" type="button" style={{ width: '100%', marginTop: 8 }} onClick={onSetup}>Create account</button>
+        <p className="muted" style={{ fontSize: 13 }}>Use the login details provided by the administrator. No account yet? Create the first Admin account above.</p>
       </div>
     </div></section>
   );
@@ -101,7 +100,8 @@ export function Setup({ onDone, onBack }) {
     setBusy(true);
     try {
       const res = await api.setup({ full_name: n, username: u, password: p });
-      onDone(res);
+      await onDone(res);
+      setPassword(''); setConfirm('');
     } catch (ex) {
       setErr(ex.message || 'Could not create the account.');
     } finally { setBusy(false); }
@@ -109,19 +109,19 @@ export function Setup({ onDone, onBack }) {
 
   return (
     <section id="setup"><div className="pw">
-      <div className="nav"><b className="logo brand-text header-logo">LKG MART — Lee Korean Grocery</b></div>
+      <div className="nav"><b className="logo brand-text header-logo">LKG MART — Chef Lee Korean Grocery</b></div>
       <div className="card auth setup-card">
         <h2>Create account</h2>
         <p className="muted">Create the first Admin account. After setup, only an Admin can add accounts.</p>
         <form onSubmit={submit}>
           <label htmlFor="setupName">Full name</label>
-          <input id="setupName" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
+          <input id="setupName" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required disabled={busy} />
           <label htmlFor="setupUser">Username</label>
-          <input id="setupUser" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required />
+          <input id="setupUser" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required disabled={busy} />
           <label htmlFor="setupPass">Password (at least 8 characters)</label>
-          <PasswordField id="setupPass" value={password} onChange={setPassword} autoComplete="new-password" minLength={8} required />
+          <PasswordField id="setupPass" value={password} onChange={setPassword} autoComplete="new-password" minLength={8} required disabled={busy} />
           <label htmlFor="setupConfirm">Confirm password</label>
-          <PasswordField id="setupConfirm" value={confirm} onChange={setConfirm} autoComplete="new-password" minLength={8} required />
+          <PasswordField id="setupConfirm" value={confirm} onChange={setConfirm} autoComplete="new-password" minLength={8} required disabled={busy} />
           <div className="err" role="alert">{err}</div>
           <button className="btn pri" type="submit" style={{ width: '100%' }} disabled={busy}>
             {busy ? 'Creating…' : 'Create account'}
