@@ -12,12 +12,6 @@ services:
       - key: APP_KEY
         generateValue: true
       - key: DB_CONNECTION
-        value: mysql
-      # Fill these in the Render dashboard from your Aiven (or other MySQL) service:
-      - key: DB_HOST
-      - key: DB_PORT
-      - key: DB_DATABASE
-      - key: DB_USERNAME
-      - key: DB_PASSWORD
-      # Fallback: remove the DB_* vars above and set DB_CONNECTION=sqlite
-      # for zero-config SQLite (data does not persist on Render free tier).
+        value: sqlite
+      # Optional: attach an external MySQL later by setting DB_CONNECTION=mysql
+      # plus DB_HOST/DB_PORT/DB_DATABASE/DB_USERNAME/DB_PASSWORD.

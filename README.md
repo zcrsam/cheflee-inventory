@@ -25,20 +25,34 @@ First run: open the app — the login screen offers **Create account** while no 
 The item catalog is seeded from `backend/database/seeders/data/items.json`
 (regenerate with `node tools/extract-items.mjs` after editing the legacy HTML data blocks).
 
-## Production (Render + Aiven MySQL)
+## Production (Render)
 
-Deploy as a Docker web service backed by an external MySQL database
-(e.g. free tier at https://aiven.io). Required env vars:
+Deploy as a Docker web service using the included `render.yaml` blueprint.
+The image uses **SQLite** — no external database needed. Required env vars:
 
 - `APP_KEY` (render.yaml generates one)
-- `DB_CONNECTION=mysql`
-- `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` — from the
-  Aiven service overview page
+- `DB_CONNECTION=sqlite` (set by render.yaml)
 
+Everything else has sane defaults (database sessions, file cache).
 Migrations and the item seed run automatically on boot.
 
-Fallback: set `DB_CONNECTION=sqlite` and remove the `DB_*` vars for a
-zero-config SQLite deploy (no persistence on Render's free tier).
+### Data safety on the free tier
+
+The SQLite file lives inside the container, so it resets if the service is
+deleted/redeployed. Protect your data:
+
+- The app **auto-backups all inventory data to the browser** on every change
+  and falls back to it when offline.
+- **Dashboard → Export CSV** for stock reports.
+- **Settings → Backup data** (admin) downloads a full JSON backup —
+  export regularly and use **Restore backup** after any redeploy.
+
+### Optional: external MySQL
+
+The image also includes `pdo_mysql`. To use MySQL later (e.g. Aiven), set
+`DB_CONNECTION=mysql` plus `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`,
+`DB_PASSWORD` (and `MYSQL_ATTR_SSL_CA_PEM` with the provider's CA cert for
+TLS-required hosts).
 
 Local docker smoke test:
 
