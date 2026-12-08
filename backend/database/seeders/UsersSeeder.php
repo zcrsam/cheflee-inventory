@@ -18,8 +18,8 @@ class UsersSeeder extends Seeder
             ],
             [
                 'name' => 'Cashier',
-                'username' => env('SEED_CASHIER_USERNAME', 'cashier'),
-                'password' => env('SEED_CASHIER_PASSWORD', 'cashier123'),
+                'username' => env('SEED_CASHIER_USERNAME', 'cashierlkg'),
+                'password' => env('SEED_CASHIER_PASSWORD', 'cashierlkg2345'),
                 'role' => 'cashier',
             ],
         ];
