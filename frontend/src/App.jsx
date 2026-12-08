@@ -9,6 +9,7 @@ import Deliveries from './components/Deliveries.jsx';
 import Activity from './components/Activity.jsx';
 import Settings from './components/Settings.jsx';
 import { MONTHS } from './stockMath.js';
+import { persistBackup, readAutoBackup } from './autoBackup.js';
 
 const PERM = { admin: ['dash', 'stocks', 'deliveries', 'activity', 'settings', 'pick'], cashier: ['stocks', 'deliveries', 'settings', 'pick'] };
 const VIEWS = { dash: 'Dashboard', stocks: 'Stocks', deliveries: 'Deliveries', activity: 'Activity log', settings: 'Settings', pick: 'Stores' };
@@ -45,17 +46,30 @@ export default function App() {
     setData(dataRef.current);
   }, []);
 
+  const backupTimer = useRef(null);
+  const queueBackup = useCallback(() => {
+    clearTimeout(backupTimer.current);
+    backupTimer.current = setTimeout(() => persistBackup(dataRef.current), 800);
+  }, []);
+
   const loadStore = useCallback(async (key) => {
     const prev = dataRef.current[key] || {};
     setPack(key, { ...prev, loading: true });
     try {
       const res = await api.store(key);
-      setPack(key, { loading: false, loaded: true, error: null, items: res.items || [], cells: res.cells || {}, deliveries: res.deliveries || [] });
+      setPack(key, { loading: false, loaded: true, offline: false, error: null, items: res.items || [], cells: res.cells || {}, deliveries: res.deliveries || [] });
+      queueBackup();
     } catch (e) {
-      setPack(key, { ...prev, loading: false, loaded: false, error: e.message });
-      throw e;
+      // Fall back to the on-device auto-backup so the app still works offline.
+      const cached = readAutoBackup()?.stores?.[key];
+      if (cached) {
+        setPack(key, { loading: false, loaded: false, offline: true, error: null, ...cached });
+      } else {
+        setPack(key, { ...prev, loading: false, loaded: false, error: e.message });
+        throw e;
+      }
     }
-  }, [setPack]);
+  }, [setPack, queueBackup]);
 
   const ensureStore = useCallback((key) => {
     const p = dataRef.current[key];
@@ -133,6 +147,7 @@ export default function App() {
       if (!p || !p.cells) return p;
       return { ...p, cells: { ...p.cells, [key]: days } };
     })());
+    queueBackup();
     const run = (chains.current[storeKey] || Promise.resolve())
       .then(() => api.putCell(storeKey, payload));
     chains.current[storeKey] = run.catch(() => {});
@@ -140,7 +155,7 @@ export default function App() {
       await loadStore(storeKey).catch(() => {});
       throw e;
     });
-  }, [setPack, loadStore]);
+  }, [setPack, loadStore, queueBackup]);
 
   const addItem = useCallback(async (fields) => {
     await api.createItem(fields);
@@ -288,6 +303,11 @@ export default function App() {
               </div>
             )}
             {packLoading && <p className="muted">Loading inventory…</p>}
+            {pack.offline && (
+              <p className="warn" role="alert">
+                Offline — showing your last saved copy. <button className="btn sm" onClick={() => loadStore(store)}>Retry connection</button>
+              </p>
+            )}
             {pack.error && <p className="err" role="alert">Could not load this store: {pack.error}</p>}
             {!packLoading && !pack.error && view === 'dash' && (
               <Dashboard pack={pack} storeLabel={stores[store] || store} year={year} setYear={setYear}

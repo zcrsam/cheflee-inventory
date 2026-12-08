@@ -39,6 +39,23 @@ export default function Dashboard({ pack, storeLabel, year, setYear, period, set
     .sort((a, b) => (a.q <= 0) - (b.q <= 0) || a.q - b.q);
 
   const rr = rows.filter((r) => (rfilter === 'has' ? r.q > 0 : rfilter === 'low' ? r.q <= r.it.min : true));
+
+  const exportCsv = () => {
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [['Item', 'Category', 'Unit', 'Price', 'Unit/box', 'Remaining quantity', 'Box + quantity', 'Status'].join(',')];
+    rr.forEach((r) => {
+      const s = statusOf(r.it, r.q);
+      lines.push([r.it.name, r.it.cat, r.it.unit || 'pc', r.it.price ?? '',
+        r.it.hasBox === false ? '' : r.it.ppb, r.q,
+        boxes(r.q, r.it.ppb, r.it.unit, r.it.hasBox), s[1]].map(esc).join(','));
+    });
+    const blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `remaining-stocks-${storeLabel}-${MONTHS[to]}-${year}.csv`.replace(/\s+/g, '-').toLowerCase();
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
   const cats = {};
   rows.forEach((r) => { cats[r.it.cat] = (cats[r.it.cat] || 0) + r.q; });
   const cm = Math.max(...Object.values(cats), 1);
@@ -101,13 +118,16 @@ export default function Dashboard({ pack, storeLabel, year, setYear, period, set
               Change the month with the Period selector above.
             </span>
           </div>
-          <label className="muted inl">Show
-            <select id="rfilter" value={rfilter} onChange={(e) => setRfilter(e.target.value)}>
-              <option value="">All items</option>
-              <option value="has">Items with stock</option>
-              <option value="low">Low or out of stock</option>
-            </select>
-          </label>
+          <div className="hr">
+            <label className="muted inl">Show
+              <select id="rfilter" value={rfilter} onChange={(e) => setRfilter(e.target.value)}>
+                <option value="">All items</option>
+                <option value="has">Items with stock</option>
+                <option value="low">Low or out of stock</option>
+              </select>
+            </label>
+            <button className="btn sm" type="button" onClick={exportCsv} disabled={!rr.length}>Export CSV</button>
+          </div>
         </div>
         <div className="tbl rm">
           <table id="rmtab">

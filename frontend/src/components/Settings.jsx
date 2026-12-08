@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
 import { fmtDateTime } from '../format.js';
+import { readAutoBackup } from '../autoBackup.js';
 
 function PasswordField({ id, value, onChange }) {
   const [show, setShow] = useState(false);
@@ -112,7 +113,9 @@ export default function Settings({ me, onLogout, onDataChanged }) {
         <>
           <div className="card">
             <h3>Data backup and restore</h3>
-            <p className="muted">Inventory data is stored in the shared database. Save a copy or restore a previous backup.</p>
+            <p className="muted">Inventory data is stored in the shared database. Save a copy or restore a previous backup.
+              {(() => { const b = readAutoBackup(); return b ? ` Auto-backup on this device: ${fmtDateTime(b.savedAt)}.` : ' Auto-backup starts after your first data load.'; })()}
+            </p>
             <div className="hr">
               <button className="btn" type="button" onClick={backup}>Backup data</button>
               <button className="btn" type="button" onClick={() => fileRef.current?.click()}>Restore backup</button>

@@ -76,6 +76,7 @@ input{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background
 .inl{display:flex;gap:8px;align-items:center}.inl input{width:auto}
 .qi{width:70px}
 .err{color:var(--bad);font-size:13px;min-height:18px;margin:4px 0}
+.warn{color:#9a5b00;font-size:13px;margin:4px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .sp{flex:1}
 #runtimeError{position:fixed;top:12px;left:12px;right:12px;z-index:1000;padding:12px 16px;border:1px solid #c62828;border-radius:8px;background:#fff1f1;color:#c62828;box-shadow:0 6px 20px rgba(0,0,0,.15)}
 .btn.sm{padding:4px 10px;font-size:13px}
