@@ -13,7 +13,7 @@ class UsersSeeder extends Seeder
             [
                 'name' => 'Admin',
                 'username' => env('SEED_ADMIN_USERNAME', 'cheefleelkg'),
-                'password' => env('SEED_ADMIN_PASSWORD', 'lkg2345!'),
+                'password' => env('SEED_ADMIN_PASSWORD', 'lkg2345'),
                 'role' => 'admin',
             ],
             [
