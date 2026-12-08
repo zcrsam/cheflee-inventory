@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, getToken, setToken, setUnauthorizedHandler } from './api.js';
 import { cellKey, BASE_YEAR } from './stockMath.js';
-import { Landing, Login, Setup } from './components/AuthScreens.jsx';
+import { Landing, Login, Setup, LandingStyles } from './components/AuthScreens.jsx';
 import Dashboard from './components/Dashboard.jsx';
 import StorePicker from './components/StorePicker.jsx';
 import Stocks from './components/Stocks.jsx';
@@ -10,7 +10,82 @@ import Activity from './components/Activity.jsx';
 import Settings from './components/Settings.jsx';
 import { MONTHS } from './stockMath.js';
 import { persistBackup, readAutoBackup } from './autoBackup.js';
+import landingPhoto from './landingpage-photo.png';
 
+const APP_CSS = `
+body:has(#app) { background: #eceef2 !important; color-scheme: light !important; }
+#app {
+  --ink: #111827 !important; --muted: #6b7280 !important; --line: #e8eaee !important; --soft: #f6f7f9 !important; --accent: #e03a2f !important;
+  min-height: 100vh !important; background: #eceef2 !important; color: var(--ink) !important; color-scheme: light !important;
+}
+#app header.top {
+  position: sticky !important; top: 0 !important; z-index: 20 !important; background: #ffffff !important;
+  -webkit-backdrop-filter: saturate(180%) blur(14px) !important; backdrop-filter: saturate(180%) blur(14px) !important;
+  border-bottom: 1px solid #dfe2e8 !important; box-shadow: 0 10px 28px -14px rgba(16,24,40,.28) !important; color: var(--ink) !important;
+}
+#app .topin { max-width: 1200px !important; margin: 0 auto !important; padding: 12px 24px !important; display: flex !important; align-items: center !important; flex-wrap: wrap !important; gap: 10px 20px !important; }
+#app .header-logo { font-size: 1rem !important; font-weight: 800 !important; letter-spacing: -.01em !important; white-space: nowrap !important; color: var(--ink) !important; }
+#app #tabs { display: flex !important; gap: 4px !important; flex-wrap: wrap !important; }
+#app .tab {
+  padding: 8px 14px !important; border: 0 !important; border-radius: 999px !important; background: transparent !important; color: var(--muted) !important;
+  font-weight: 600 !important; font-size: .92rem !important; cursor: pointer !important; transition: background .15s, color .15s !important;
+}
+#app .tab:hover { background: var(--soft) !important; color: var(--ink) !important; }
+#app .tab[aria-current="true"] { background: var(--ink) !important; color: #fff !important; }
+#app #storeseg {
+  order: 5 !important; flex-basis: 100% !important; display: flex !important; gap: 4px !important; padding: 4px !important; width: max-content !important; max-width: 100% !important;
+  overflow-x: auto !important; background: var(--soft) !important; border: 1px solid var(--line) !important; border-radius: 999px !important;
+}
+#app #storeseg[hidden] { display: none !important; }
+#app #storeseg .tab[aria-current="true"] { background: #fff !important; color: var(--ink) !important; box-shadow: 0 1px 3px rgba(16,24,40,.14) !important; }
+#app .sp { flex: 1 !important; }
+#app #who { font-size: .88rem !important; color: var(--muted) !important; }
+#app .btn {
+  padding: 9px 18px !important; border-radius: 999px !important; border: 1px solid var(--line) !important; background: #fff !important; color: var(--ink) !important;
+  font-weight: 600 !important; cursor: pointer !important; transition: transform .15s, background .15s !important;
+}
+#app .btn:hover { background: var(--soft) !important; }
+#app .btn.pri { background: var(--ink) !important; color: #fff !important; border-color: var(--ink) !important; }
+#app .btn.pri:hover { background: #1f2937 !important; }
+#app .btn.sm { padding: 6px 14px !important; font-size: .85rem !important; }
+#app #logout { color: var(--accent) !important; border-color: #f3c9c6 !important; background: #fff !important; }
+#app .btn:disabled { opacity: .5 !important; cursor: not-allowed !important; }
+#app select {
+  padding: 9px 12px !important; border-radius: 12px !important; border: 1px solid var(--line) !important; background-color: #fff !important;
+  color: var(--ink) !important; font-weight: 600 !important; font-size: .9rem !important;
+}
+#app .wrap { max-width: 1200px !important; margin: 0 auto !important; padding: 28px 24px 64px !important; }
+#app #head {
+  display: flex !important; justify-content: space-between !important; align-items: flex-end !important; flex-wrap: wrap !important; gap: 16px !important;
+  margin: 0 0 24px !important; padding: 0 !important; background: transparent !important; color: var(--ink) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+}
+#app #head h2 { margin: 0 0 4px !important; font-size: 1.8rem !important; font-weight: 800 !important; letter-spacing: -.02em !important; color: var(--ink) !important; }
+#app #head .muted { color: var(--muted) !important; }
+#app #head .hr { display: flex !important; align-items: center !important; flex-wrap: wrap !important; gap: 10px !important; }
+#app #head label { display: inline-flex !important; align-items: center !important; gap: 8px !important; font-size: .85rem !important; color: var(--muted) !important; }
+#app .print-dialog {
+  position: fixed !important; inset: 0 !important; margin: auto !important; height: fit-content !important; z-index: 50 !important; border: 1px solid var(--line) !important;
+  border-radius: 20px !important; padding: 24px !important; background: #fff !important; color: var(--ink) !important; box-shadow: 0 24px 60px -16px rgba(16,24,40,.35) !important;
+}
+#app .print-dialog .hr { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; margin-top: 14px !important; }
+
+#app .logo, #app .header-logo { flex: 0 0 auto !important; width: auto !important; max-width: none !important; overflow: visible !important; position: static !important; margin: 0 !important; text-overflow: clip !important; }
+#app .nav-logo { height: 42px !important; width: auto !important; display: block !important; flex: 0 0 auto !important; border-radius: 8px !important; }
+#app #tabs { position: static !important; margin: 0 !important; }
+#app select {
+  -webkit-appearance: none !important; appearance: none !important; padding-right: 34px !important; color-scheme: light !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%236b7280' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right 12px center !important;
+}
+#app input, #app textarea { background: #fff !important; color: var(--ink) !important; border-color: var(--line) !important; color-scheme: light !important; }
+@media (max-width: 720px) {
+  #app .topin { padding: 10px 16px !important; }
+  #app .wrap { padding: 20px 16px 48px !important; }
+  #app #head h2 { font-size: 1.5rem !important; }
+}
+`;
+
+const BRAND = 'LKG MART — Legazpi Korean Grocery';
 const PERM = { admin: ['dash', 'stocks', 'deliveries', 'activity', 'settings', 'pick'], cashier: ['stocks', 'deliveries', 'settings', 'pick'] };
 const VIEWS = { dash: 'Dashboard', stocks: 'Stocks', deliveries: 'Deliveries', activity: 'Activity log', settings: 'Settings', pick: 'Stores' };
 const FALLBACK_STORES = { w1: 'Walk in 1', w2: 'Walk in 2', alcohol: 'ALCOHOL AND DRINKS', foods: 'Foods', nonfood: 'NON FOOD', noodles: 'NOODLES' };
@@ -232,12 +307,14 @@ export default function App() {
 
   return (
     <>
+      <LandingStyles />
+      <style>{APP_CSS}</style>
       {stage === 'boot' && <div className="pw landing" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}><p className="muted">Loading…</p></div>}
       {stage === 'error' && (
         <section id="front"><div className="pw landing">
           <div className="hero">
             <span className="eyebrow">LKG MART INVENTORY SYSTEM</span>
-            <h1 className="brand-text hero-logo">LKG MART — Chef Lee Korean Grocery</h1>
+            <h1 className="brand-text hero-logo">{BRAND}</h1>
             <p>Could not connect to the server. {bootError}</p>
             <div className="hr">
               <button className="btn pri" onClick={boot}>Try again</button>
@@ -253,7 +330,7 @@ export default function App() {
         <div id="app">
           <header className="top">
             <div className="topin">
-              <b className="logo brand-text header-logo">LKG MART — Chef Lee Korean Grocery</b>
+              <img className="nav-logo" src={landingPhoto} alt={BRAND} />
               <nav id="tabs">
                 {tabs.map((v) => (
                   <button key={v} className="tab" aria-current={view === v} onClick={() => go(v)}>{VIEWS[v]}</button>

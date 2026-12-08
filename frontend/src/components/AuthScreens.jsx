@@ -2,6 +2,52 @@ import { useState } from 'react';
 import { api } from '../api.js';
 import landingPhoto from '../landingpage-photo.png';
 
+const BRAND = 'LKG MART — Legazpi Korean Grocery';
+
+const LANDING_CSS = `
+body:has(#front), html:has(#front) { background: #ffffff; color-scheme: light; }
+#front .landing {
+  min-height: 100vh; display: grid; place-items: center; padding: 24px;
+  background: #ffffff; color: #111827;
+}
+#front .landing .hero {
+  width: min(520px, 100%); background: #ffffff; border: 1px solid #eceef1;
+  border-radius: 28px; padding: 48px 36px 44px; text-align: center;
+  box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 24px 60px -20px rgba(16,24,40,.14);
+}
+#front .landing .landing-photo {
+  display: block; width: min(100%, 340px); height: auto; margin: 0 auto 28px;
+  border-radius: 0; background: transparent; box-shadow: none;
+}
+#front .landing .eyebrow {
+  display: block; color: #8a90a0; letter-spacing: .2em; font-weight: 600; font-size: .72rem;
+}
+#front .landing .hero h1 { color: #111827; }
+#front .landing .hero p {
+  color: #5b6272; font-size: 1.02rem; line-height: 1.6; max-width: 40ch; margin: 16px auto 32px;
+}
+#front .landing .hr { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+#front .landing .btn {
+  min-width: 180px; padding: 14px 28px; border-radius: 999px; border: 1px solid #e2e5ea;
+  background: #ffffff; color: #111827; cursor: pointer; font-weight: 600; font-size: 1rem;
+  transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+}
+#front .landing .btn.pri {
+  background: #111827; color: #ffffff; border-color: #111827;
+  box-shadow: 0 8px 20px -8px rgba(17,24,39,.45);
+}
+#front .landing .btn:hover { transform: translateY(-1px); }
+#front .landing .btn.pri:hover { background: #1f2937; }
+#front .landing .btn:focus-visible { outline: 3px solid #e03a2f; outline-offset: 3px; }
+@media (max-width: 480px) {
+  #front .landing .hero { padding: 32px 22px 30px; border-radius: 22px; }
+}
+`;
+
+export function LandingStyles() {
+  return <style>{LANDING_CSS}</style>;
+}
+
 function PasswordField({ id, value, onChange, autoComplete, minLength, required, disabled }) {
   const [show, setShow] = useState(false);
   return (
@@ -18,7 +64,7 @@ export function Landing({ onLogin }) {
   return (
     <section id="front"><div className="pw landing">
       <div className="hero">
-        <img className="landing-photo" src={landingPhoto} alt="LKG MART — Chef Lee Korean Grocery" />
+        <img className="landing-photo" src={landingPhoto} alt={BRAND} />
         <span className="eyebrow">INVENTORY MANAGEMENT SYSTEM</span>
         <p>Simple inventory management for our store. Track stock, deliveries, and daily counts across all branches.</p>
         <div className="hr"><button className="btn pri" onClick={onLogin}>Log in</button></div>
@@ -56,11 +102,11 @@ export function Login({ onLogin, onSetup, onBack }) {
   return (
     <section id="authv"><div className="pw">
       <div className="nav">
-        <b className="logo brand-text header-logo">LKG MART — Chef Lee Korean Grocery</b>
+        <b className="logo brand-text header-logo">{BRAND}</b>
         <button className="btn" onClick={onBack}>Back</button>
       </div>
       <div className="card auth">
-        <img className="auth-photo" src={landingPhoto} alt="LKG MART" />
+        <img className="auth-photo" src={landingPhoto} alt={BRAND} />
         <h2>Welcome back</h2>
         <p className="muted auth-sub">{role === 'admin' ? 'Admin' : 'Cashier'} access to the inventory system</p>
         <div className="seg auth-seg">
@@ -114,9 +160,9 @@ export function Setup({ onDone, onBack }) {
 
   return (
     <section id="setup"><div className="pw">
-      <div className="nav"><b className="logo brand-text header-logo">LKG MART — Chef Lee Korean Grocery</b></div>
+      <div className="nav"><b className="logo brand-text header-logo">{BRAND}</b></div>
       <div className="card auth setup-card">
-        <img className="auth-photo" src={landingPhoto} alt="LKG MART" />
+        <img className="auth-photo" src={landingPhoto} alt={BRAND} />
         <h2>Create account</h2>
         <p className="muted auth-sub">Set up the first Admin account for the inventory system</p>
         <form onSubmit={submit}>
