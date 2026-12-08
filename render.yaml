@@ -11,8 +11,13 @@ services:
         value: "false"
       - key: APP_KEY
         generateValue: true
-      # SQLite is the default (same as cheflee-hris). To use an external MySQL
-      # instead, set DB_CONNECTION=mysql plus DB_HOST/DB_PORT/DB_DATABASE/
-      # DB_USERNAME/DB_PASSWORD here — pdo_mysql is installed in the image.
       - key: DB_CONNECTION
-        value: sqlite
+        value: mysql
+      # Fill these in the Render dashboard from your Aiven (or other MySQL) service:
+      - key: DB_HOST
+      - key: DB_PORT
+      - key: DB_DATABASE
+      - key: DB_USERNAME
+      - key: DB_PASSWORD
+      # Fallback: remove the DB_* vars above and set DB_CONNECTION=sqlite
+      # for zero-config SQLite (data does not persist on Render free tier).

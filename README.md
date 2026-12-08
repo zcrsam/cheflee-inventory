@@ -25,21 +25,20 @@ First run: open the app — the login screen offers **Create account** while no 
 The item catalog is seeded from `backend/database/seeders/data/items.json`
 (regenerate with `node tools/extract-items.mjs` after editing the legacy HTML data blocks).
 
-## Production (Render)
+## Production (Render + Aiven MySQL)
 
-Deploy as a Docker web service. The image uses **SQLite** (same as HRIS) —
-no external database needed. Required env vars:
+Deploy as a Docker web service backed by an external MySQL database
+(e.g. free tier at https://aiven.io). Required env vars:
 
 - `APP_KEY` (render.yaml generates one)
+- `DB_CONNECTION=mysql`
+- `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` — from the
+  Aiven service overview page
 
-Everything else has sane defaults (`DB_CONNECTION=sqlite`, database sessions,
-file cache). Migrations and the item seed run automatically on boot.
+Migrations and the item seed run automatically on boot.
 
-Note: SQLite lives inside the container, so data resets if the service is
-deleted/redeployed from scratch. Use **Settings → Backup data** regularly,
-or attach a Render Disk / switch to external MySQL (`pdo_mysql` is installed;
-set `DB_CONNECTION=mysql` + `DB_HOST`/`DB_PORT`/`DB_DATABASE`/`DB_USERNAME`/
-`DB_PASSWORD`) for persistent data.
+Fallback: set `DB_CONNECTION=sqlite` and remove the `DB_*` vars for a
+zero-config SQLite deploy (no persistence on Render's free tier).
 
 Local docker smoke test:
 
