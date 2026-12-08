@@ -10,8 +10,8 @@ RUN npm run build
 FROM php:8.4-apache
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      unzip git \
-    && docker-php-ext-install pdo_mysql \
+      libsqlite3-dev pkg-config unzip git \
+    && docker-php-ext-install pdo_sqlite pdo_mysql \
     && a2enmod rewrite \
     && apt-mark manual libssl3 \
     && apt-get purge -y --auto-remove \
@@ -38,6 +38,7 @@ COPY --from=frontend /build/frontend/dist/ ./public/
 ENV APP_ENV=production \
     APP_DEBUG=false \
     APP_URL=http://localhost \
+    DB_CONNECTION=sqlite \
     SESSION_DRIVER=database \
     CACHE_STORE=database \
     QUEUE_CONNECTION=database

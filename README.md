@@ -1,6 +1,6 @@
 # LKG MART — Inventory System
 
-React + Laravel + MySQL inventory app (same architecture as cheflee-hris).
+React + Laravel + SQLite inventory app (same architecture as cheflee-hris).
 
 ## Layout
 
@@ -13,7 +13,7 @@ React + Laravel + MySQL inventory app (same architecture as cheflee-hris).
 ## Local development
 
 ```bash
-# backend (MySQL must be running, DB cheflee_inventory)
+# backend (uses MySQL via backend/.env — or switch DB_CONNECTION=sqlite)
 cd backend && php artisan migrate --seed && php artisan serve --port=8080
 
 # frontend (proxies /api -> localhost:8080)
@@ -27,18 +27,23 @@ The item catalog is seeded from `backend/database/seeders/data/items.json`
 
 ## Production (Render)
 
-Deploy as a Docker web service. Required env vars:
+Deploy as a Docker web service. The image uses **SQLite** (same as HRIS) —
+no external database needed. Required env vars:
 
 - `APP_KEY` (render.yaml generates one)
-- `DB_CONNECTION=mysql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`
 
-Render has no managed MySQL — point `DB_*` at an external MySQL host
-(e.g. Aiven free tier). Migrations and the item seed run automatically on boot.
+Everything else has sane defaults (`DB_CONNECTION=sqlite`, database sessions,
+file cache). Migrations and the item seed run automatically on boot.
+
+Note: SQLite lives inside the container, so data resets if the service is
+deleted/redeployed from scratch. Use **Settings → Backup data** regularly,
+or attach a Render Disk / switch to external MySQL (`pdo_mysql` is installed;
+set `DB_CONNECTION=mysql` + `DB_HOST`/`DB_PORT`/`DB_DATABASE`/`DB_USERNAME`/
+`DB_PASSWORD`) for persistent data.
 
 Local docker smoke test:
 
 ```bash
 docker build -t lkg-inventory .
-docker run -p 8080:80 -e DB_HOST=host.docker.internal -e DB_DATABASE=cheflee_inventory \
-  -e DB_USERNAME=root -e DB_PASSWORD= -e APP_KEY="base64:..." lkg-inventory
+docker run -p 8080:80 -e APP_KEY="base64:..." lkg-inventory
 ```

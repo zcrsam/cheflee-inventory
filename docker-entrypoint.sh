@@ -2,7 +2,11 @@
 set -e
 cd /var/www/html
 
-chown -R www-data:www-data storage bootstrap/cache
+chown -R www-data:www-data storage bootstrap/cache database
+
+# SQLite database file is gitignored, so make sure it exists.
+# SQLite also needs write access to the directory (journal files).
+touch database/database.sqlite
 
 # APP_KEY is required for encryption/sessions. Generate a throwaway one per
 # boot if the host didn't provide one (set APP_KEY env var for a stable key).
